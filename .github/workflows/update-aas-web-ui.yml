@@ -112,16 +112,17 @@ jobs:
             if (!versionMatch) throw new Error('Expected a stable chart version');
             const [, major, minor, patch] = versionMatch;
             const version = `${major}.${minor}.${BigInt(patch) + 1n}`;
-            const readme = fs.readFileSync('README.md', 'utf8');
-            const noteIndex = readme.indexOf('### Upgrading to chart ');
-            if (noteIndex === -1) throw new Error('Cannot locate README upgrade notes');
-            const note = `### Upgrading to chart ${version}\n\nChart ${version} updates the default AAS Web UI image to \`${newTag}\`.\n\n`;
+            const changelog = fs.readFileSync('CHANGELOG.md', 'utf8');
+            const noteIndex = changelog.search(/^## /m);
+            if (noteIndex === -1) throw new Error('Cannot locate CHANGELOG entries');
+            const date = new Date().toISOString().slice(0, 10);
+            const note = `## ${version} (${date})\n\nChart ${version} updates the default AAS Web UI image to \`${newTag}\`.\n\n`;
             const tagStart = block.index + imageBlock.index + tagMatch.index + '    tag: '.length;
 
             // Calculate and validate all edits before writing any file.
             fs.writeFileSync(valuesPath, values.slice(0, tagStart) + newTag + values.slice(tagStart + oldTag.length));
             fs.writeFileSync(chartPath, chart.replace(versionMatch[0], `version: ${version}`));
-            fs.writeFileSync('README.md', readme.slice(0, noteIndex) + note + readme.slice(noteIndex));
+            fs.writeFileSync('CHANGELOG.md', changelog.slice(0, noteIndex) + note + changelog.slice(noteIndex));
             core.setOutput('tag', newTag);
             core.setOutput('previous-tag', oldTag);
             core.setOutput('chart-version', version);
@@ -155,7 +156,7 @@ jobs:
           add-paths: |
             charts/basyx/values.yaml
             charts/basyx/Chart.yaml
-            README.md
+            CHANGELOG.md
           commit-message: 'chore(deps): update AAS Web UI to ${{ steps.update.outputs.tag }}'
           title: 'chore(deps): update AAS Web UI to ${{ steps.update.outputs.tag }}'
           body: |
@@ -163,7 +164,7 @@ jobs:
 
             - Release: https://github.com/eclipse-basyx/basyx-aas-web-ui/releases/tag/${{ steps.update.outputs.tag }}
             - Verified Docker Hub manifest for `eclipsebasyx/aas-gui:${{ steps.update.outputs.tag }}`.
-            - Bumps the chart patch version to `${{ steps.update.outputs.chart-version }}` and adds an upgrade note.
+            - Bumps the chart patch version to `${{ steps.update.outputs.chart-version }}` and adds a changelog entry.
             - Validation passed: `helm lint charts/basyx --strict` and `helm unittest charts/basyx`.
 
             Ready for maintainer review. Merging and deployment require a separate action.
