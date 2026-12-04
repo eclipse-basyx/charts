@@ -341,136 +341,7 @@ helm diff upgrade basyx charts/basyx \
   -f values/values.example.yaml
 ```
 
-### Upgrading to chart 3.19.2
-
-Chart 3.19.2 updates the default BaSyx Go backend and Configuration Service
-images to 1.1.5. Explicit image tags or digests continue to override the chart's
-default application version.
-
-With ABAC enabled, BaSyx Go 1.1.4 changed how ROUTE rules are matched. The
-chart's default policy is not affected. Before upgrading, review the ROUTE
-rules in custom policies (`abac.accessRules`, `<service>.abac.accessRules`,
-and policies stored in the policy repository, including older versions that
-may be activated again):
-
-- A value containing `/` must be written as `%2F`, and a `%` inside a value as
-  `%25`. An existing `%2F` or `%25` now means a slash or percent sign.
-- Policies with ROUTE rules that contain any other `%`, `.` or `..` segments,
-  empty segments, or leading or trailing whitespace no longer load. If such a
-  policy is active in the policy repository, the service does not start; fix
-  the policy and start once with `abac.policyFileImport: always`.
-- Requests whose path contains `.` or `..` segments, empty segments or control
-  characters are rejected with HTTP `400`.
-
-See the [BaSyx Go 1.1.4](https://github.com/eclipse-basyx/basyx-go-components/releases/tag/v1.1.4)
-and [1.1.5](https://github.com/eclipse-basyx/basyx-go-components/releases/tag/v1.1.5)
-release notes for all changes.
-
-### Upgrading to chart 3.19.1
-
-Chart 3.19.1 updates the default AAS Web UI image to `v2-261113`.
-
-### Upgrading to chart 3.19.0
-
-Chart 3.19.0 uses BaSyx Go 1.1.3 by default. It adds the experimental MCP
-endpoint of the AAS Environment as `aasEnvironment.mcp`; see
-[AAS Environment MCP Endpoint](#aas-environment-mcp-endpoint). MCP is disabled
-by default, so existing deployments are unchanged except for the new `MCP_*`
-variables with their defaults on the AAS Environment. When you enable it with
-ABAC, the chart routes the endpoint's protected resource metadata, fails to
-render if an issuer of the AAS Environment trust list has no audience, and the
-Keycloak initialization prepares a chart-managed realm for MCP clients.
-
-### Upgrading to chart 3.18.0
-
-Chart 3.18.0 adds `basyxStudio.proxy` for clusters whose pods reach external
-hosts only through an HTTP proxy; see
-[Studio outbound proxy](#studio-outbound-proxy). It sets the proxy variables on
-Studio and on the init container that downloads app packages. Existing values
-render unchanged.
-
-### Upgrading to chart 3.17.0
-
-Chart 3.17.0 extends `basyxStudio` for signed apps; see
-[Studio apps](#studio-apps). Existing values render unchanged.
-
-- `basyxStudio.apps.url` accepts one origin per installation,
-  `https://{installation}.apps.example.org`; the Ingress and the `HTTPRoute`
-  route the wildcard host `*.apps.example.org`. `basyxStudio.apps.tls.secretName`
-  gives the apps host a TLS Secret of its own.
-- `basyxStudio.apps.trustedPublishers` renders Studio's trust store, or mounts
-  an existing ConfigMap.
-- `basyxStudio.apps.packages` installs managed packages: downloaded by an init
-  container, or from an existing volume.
-- `basyxStudio.infrastructures.derived.connections` and `.apps` add
-  connections and app settings to the derived infrastructure.
-
-### Upgrading to chart 3.16.1
-
-Chart 3.16.1 updates the default BaSyx Go backend and Configuration Service
-images to 1.1.2. Explicit image tags or digests continue to override the chart's
-default application version.
-
-### Upgrading to chart 3.16.0
-
-Chart 3.16.0 adds BaSyx Studio as the optional `basyxStudio` component; see
-[BaSyx Studio](#basyx-studio). It is disabled by default, so existing
-deployments are unchanged. `paths.basyxStudio` (`/studio`) is new; with
-Keycloak and Studio enabled, the Keycloak initialization adds the client
-`basyx-studio` to the realm.
-
-### Upgrading to chart 3.15.3
-
-Chart 3.15.3 updates the default AAS Web UI image to `v2-261013`.
-
-### Upgrading to chart 3.15.2
-
-Chart 3.15.2 stops listing disabled BaSyx services in the AAS Web UI
-infrastructure. Previously, `aasWebGui.infrastructureConfig` passed every
-component URL to the UI, so a disabled service such as `aasDiscovery` still
-appeared and its requests failed. The chart now removes a component when its
-service is disabled and its `baseUrl` still points at the chart-managed route.
-Components that point at an external service or the AAS Environment are kept.
-Overrides that only set a disabled component to `null` can be removed. See
-[AAS Web UI](#aas-web-ui).
-
-### Upgrading to chart 3.15.1
-
-Chart 3.15.1 uses BaSyx Go 1.1.1 by default. BaSyx Go 1.1.1 applies one page size
-policy to all paginated endpoints. The new `server.pagination.defaultLimit`
-(default `100`) is used when a request omits `limit`, and
-`server.pagination.maxLimit` (default `1000`) is the largest accepted `limit`;
-larger values are rejected with HTTP `400`. The AAS Repository list endpoints no
-longer return unbounded pages when `limit` is omitted. The value
-`eventing.feed.maxPageSize` and its environment variable were removed; the REST
-Event Feed uses the `server.pagination` values and ignores a leftover
-`maxPageSize`. Clients that request a `limit` above `1000` must page with
-cursors or you must raise `server.pagination.maxLimit`. See
-[Server Values](#server-runtime-values). The AAS Web UI image is updated to `v2-260924`.
-
-### Upgrading to chart 3.15.0
-
-Chart 3.15.0 uses BaSyx Go 1.1.0 by default. It adds the `rebac` values for
-experimental relationship-based access control and models all eventing settings,
-including MQTT, Kafka, AMQP and the REST Event Feed. ReBAC and eventing stay
-disabled by default. The BaSyx Configuration Service job migrates the database
-schema before the updated services start. See
-[Eventing Values](#eventing-values) and [ReBAC Authorization](#rebac-authorization).
-
-### Upgrading to chart 3.6.0
-
-Chart 3.6.0 changes the BaSyx Go per-pod PostgreSQL pool defaults from 500 open and idle connections to 50 open and 25 idle connections. This prevents a small number of replicas from exhausting a typical PostgreSQL connection budget, but workloads that relied on the previous limits can see more request queuing after the upgrade.
-
-Review the aggregate connection budget and load-test the new limits before upgrading. To preserve the previous limits temporarily, set them explicitly:
-
-```yaml
-environment:
-  common:
-    POSTGRES_MAXOPENCONNECTIONS: 500
-    POSTGRES_MAXIDLECONNECTIONS: 500
-```
-
-Only retain those values when PostgreSQL has enough memory and connection capacity for every replica, migration job, identity service, and operational client. Chart 3.6.0 uses BaSyx Go 1.0.5 by default because the idle-time setting and the documented zero-value and validation behavior require that release.
+See [CHANGELOG.md](CHANGELOG.md) for the changes in each chart version and the steps an upgrade needs. Read the entries between your current and the target version before upgrading.
 
 ## Uninstall
 
@@ -1504,7 +1375,7 @@ aasRepository:
   replicaCount: 1
   image:
     repository: eclipsebasyx/aasrepository-go
-    tag: "1.1.5"
+    tag: "1.1.6"
     pullPolicy: IfNotPresent
   service:
     type: ClusterIP

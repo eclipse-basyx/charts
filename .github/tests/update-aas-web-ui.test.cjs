@@ -19,7 +19,7 @@ const fixture = () => ({
     '\n  imagePullSecrets: []\nnext:\n  image:\n    tag: also-keep-me\n',
   ].join('\n'),
   'charts/basyx/Chart.yaml': 'name: basyx\nversion: 3.16.9\nappVersion: "1.1.2"\n',
-  'README.md': '# BaSyx\n\n### Upgrading to chart 3.16.9\n\nOld note.\n',
+  'CHANGELOG.md': '# Changelog\n\nIntro.\n\n## 3.16.9 (2026-10-13)\n\nOld note.\n',
 });
 
 async function run({ releases = [release('v2-261020')], files = fixture(), manifestStatus = 200, authStatus = 200, token = 'pull-token' } = {}) {
@@ -61,15 +61,16 @@ test('selects the newest eligible published release, independent of API ordering
   assert.equal(outputs.tag, 'v2-261020');
 });
 
-test('changes exactly the UI tag, chart patch version and upgrade note', async () => {
+test('changes exactly the UI tag, chart patch version and changelog', async () => {
   const before = fixture();
   const { files, outputs, calls } = await run();
   assert.deepEqual(outputs, { changed: 'true', tag: 'v2-261020', 'previous-tag': 'v2-261013', 'chart-version': '3.16.10' });
   assert.equal(files['charts/basyx/values.yaml'], before['charts/basyx/values.yaml'].replace('v2-261013', 'v2-261020'));
   assert.equal(files['charts/basyx/Chart.yaml'], before['charts/basyx/Chart.yaml'].replace('3.16.9', '3.16.10'));
-  assert.equal(files['README.md'], before['README.md'].replace(
-    '### Upgrading to chart 3.16.9',
-    '### Upgrading to chart 3.16.10\n\nChart 3.16.10 updates the default AAS Web UI image to `v2-261020`.\n\n### Upgrading to chart 3.16.9',
+  const today = new Date().toISOString().slice(0, 10);
+  assert.equal(files['CHANGELOG.md'], before['CHANGELOG.md'].replace(
+    '## 3.16.9 (2026-10-13)',
+    `## 3.16.10 (${today})\n\nChart 3.16.10 updates the default AAS Web UI image to \`v2-261020\`.\n\n## 3.16.9 (2026-10-13)`,
   ));
   assert.equal(calls[1].url, 'https://registry-1.docker.io/v2/eclipsebasyx/aas-gui/manifests/v2-261020');
   assert.equal(calls[1].options.method, 'HEAD');
@@ -110,7 +111,7 @@ test('invalid configuration causes no partial edits', async () => {
     ['charts/basyx/values.yaml', 'v2-261013', 'latest'],
     ['charts/basyx/values.yaml', 'v2-261013', 'v2-260229'],
     ['charts/basyx/Chart.yaml', '3.16.9', '3.16.9-rc1'],
-    ['README.md', '### Upgrading to chart ', 'Missing heading '],
+    ['CHANGELOG.md', '## 3.16.9', 'Missing heading 3.16.9'],
   ]) {
     const files = fixture();
     files[file] = files[file].replace(from, to);
@@ -129,5 +130,5 @@ test('updates the actual chart file structure without changing unrelated content
   const { outputs } = await run({ files, releases: [release(newTag)] });
   assert.equal(outputs.changed, 'true');
   assert.equal(files['charts/basyx/values.yaml'], before['charts/basyx/values.yaml'].replace(oldTag, newTag));
-  assert.ok(files['README.md'].includes(`default AAS Web UI image to \`${newTag}\``));
+  assert.ok(files['CHANGELOG.md'].includes(`default AAS Web UI image to \`${newTag}\``));
 });

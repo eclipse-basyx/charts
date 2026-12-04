@@ -6,8 +6,8 @@ description: >
   or BaSyx Studio, and optional Keycloak authentication with ABAC and ReBAC
   authorization.
 type: application
-version: 3.19.2
-appVersion: "1.1.5"
+version: 3.19.3
+appVersion: "1.1.6"
 home: https://github.com/eclipse-basyx/charts
 sources:
   - https://github.com/eclipse-basyx/charts
