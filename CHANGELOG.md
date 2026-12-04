@@ -12,10 +12,21 @@ BaSyx Go 1.1.6 migrates the database schema to `v1.2.4`. The migration rewrites
 stored Property and Range values and drops columns that 1.1.5 still reads, so it
 cannot run while older BaSyx Go pods use the database. It holds exclusive locks
 on the Property and Range tables until it finishes. Rehearse it on a copy of the
-database to size the maintenance window. To upgrade:
+database to size the maintenance window.
 
-1. Scale all BaSyx Go Deployments of the release to zero. Also stop BaSyx
-   services outside this release that share the database.
+Before upgrading, check pinned images. If any `<service>.image.tag`,
+`<service>.image.digest`, `configurationService.image.tag` or
+`configurationService.image.digest` is set, move all of them to 1.1.6 in the
+same upgrade. A backend left on 1.1.5 reads the dropped columns, and 1.1.6
+backends do not start until a 1.1.6 Configuration Service has migrated the
+schema. The same applies to BaSyx services outside this release that share a
+database with it.
+
+To upgrade:
+
+1. Scale all BaSyx Go Deployments of the release to zero and wait until their
+   pods have exited. Also stop BaSyx services outside this release that share
+   the database, and wait until they have stopped.
 
    ```bash
    kubectl scale deployment \
@@ -23,19 +34,29 @@ database to size the maintenance window. To upgrade:
      -n basyx-custom \
      -l app.kubernetes.io/instance=basyx,app.kubernetes.io/name=basyx \
      --replicas=0
+   kubectl wait pod \
+     --kube-context custom-rke \
+     -n basyx-custom \
+     -l app.kubernetes.io/instance=basyx,app.kubernetes.io/name=basyx \
+     --for=delete \
+     --timeout=10m
    ```
 
-2. Take a restorable backup of the BaSyx database. Rolling back after the
-   migration requires restoring this backup.
-
-3. Run `helm upgrade`. The Configuration Service `pre-upgrade` hook migrates
-   the schema before the new pods start.
-4. Check that every Deployment runs its expected number of replicas.
+2. Take a restorable backup of the release database and of every other
+   database set in `<service>.database`. Rolling back after the migration
+   requires restoring these backups.
+3. The `pre-upgrade` hook migrates only the release database. Run the 1.1.6
+   Configuration Service once against every other database set in
+   `<service>.database`; see
+   [Service-Specific PostgreSQL Databases](README.md#service-specific-postgresql-databases).
+4. Run `helm upgrade`. The Configuration Service `pre-upgrade` hook migrates
+   the release database before the new pods start.
+5. Check that every Deployment runs its expected number of replicas.
    Deployments with autoscaling enabled stay at zero; scale them to one replica
    so the HorizontalPodAutoscaler takes over again.
 
 If `configurationService.hook.enabled` is `false` or the job runs outside Helm,
-run it after step 2 and before the services start. With Argo CD, the Sync hook
+run it after step 3 and before the services start. With Argo CD, the Sync hook
 in wave `10` runs before the Deployments in wave `20`, but the old pods still
 have to be scaled to zero first. Turn off automated sync with self-heal for the
 application during the upgrade, otherwise Argo CD scales the Deployments back
