@@ -2748,8 +2748,36 @@ aasWebGui:
     CX_EDC_DEFAULT_MANAGEMENT_URL: "https://consumer-edc.example.com/management"
     CX_EDC_DEFAULT_API_KEY_HEADER: X-Api-Key
     CX_EDC_DEFAULT_DSP_ENDPOINT: "https://consumer-edc.example.com/api/v1/dsp"
+    CX_EDC_DEFAULT_ALLOW_MANAGEMENT_WRITES: "false"
+    CX_EDC_DEFAULT_ALLOW_DATA_PUSH: "false"
     CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES: "https://provider-edc.example.com/api/v1/dsp"
+    CX_EDC_ALLOWED_DATA_PLANE_ADDRESSES: "https://provider-dataplane.example.com/api/public"
 ```
+
+Replace the example addresses with those of your connector and your partners:
+
+- `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES` lists the DSP endpoint prefixes of the partner connectors. The BFF speaks DSP `2025-1` only, so partners need tractusx-edc 0.11 or later.
+- `CX_EDC_ALLOWED_DATA_PLANE_ADDRESSES` lists the data plane endpoint prefixes that partners name in their EDRs, usually on another host than the DSP endpoint. It is required and doesn't inherit from `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES`: without it, the CatenaXplorer can't load DTR descriptors and Submodels (`502 DATA_PLANE_ADDRESS_NOT_ALLOWED`).
+
+The Eclipse Dataspace Connector module of the Web UI can create, update and delete assets, policies and contracts, and send data to partners. Both are off by default:
+
+| Variable | Allows | Roles with `CX_EDC_BFF_AUTH_MODE: jwt` |
+| --- | --- | --- |
+| `CX_EDC_DEFAULT_ALLOW_MANAGEMENT_WRITES` | Creating, updating and deleting assets, policies and contracts with the Management API key | `CX_EDC_DEFAULT_MANAGEMENT_WRITE_ROLES` |
+| `CX_EDC_DEFAULT_ALLOW_DATA_PUSH` | Sending data to the push assets of partner connectors in the name of this connector | `CX_EDC_DEFAULT_DATA_PUSH_ROLES` |
+
+The example uses `CX_EDC_BFF_AUTH_MODE: none`, so every user who reaches the UI could write once a flag is `"true"`. To allow writes only to some users, switch to `jwt` and set the roles: with `jwt`, the BFF doesn't start when a flag is `"true"` without its roles. `CX_EDC_DEFAULT_READ_ROLES` restricts all requests to the EDC proxy to users with one of its roles. For details, see the upstream [Catena-X EDC BFF documentation](https://github.com/eclipse-basyx/basyx-aas-web-ui/blob/main/Docs/CatenaXEdcBffDevelopment.md).
+
+The BFF answers a data transfer only after the contract negotiation and the EDR polling. The Web UI's own nginx waits up to 300 seconds for it, and the example lets the Web UI Ingress wait as long:
+
+```yaml
+aasWebGui:
+  ingress:
+    annotations:
+      nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+```
+
+With another ingress controller or with `aasWebGui.httpRoute`, set the read or request timeout of the Web UI route to at least 300 seconds in your controller or Gateway. Pushed AAS and Submodels can be up to 16 MB; the global `nginx.ingress.kubernetes.io/proxy-body-size: "0"` already allows them.
 
 The EDC Management API key is sensitive. Do not store a real API key in `aasWebGui.environment`. Use `aasWebGui.secretEnvironment` for disposable test overlays, or preferably reference an existing Secret in production:
 
