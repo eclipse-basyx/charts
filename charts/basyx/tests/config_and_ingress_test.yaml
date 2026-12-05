@@ -8,6 +8,7 @@ templates:
   - templates/aas-web-gui/configmap-logos.yaml
   - templates/aas-web-gui/secret.yaml
   - templates/aas-web-gui/deployment.yaml
+  - templates/aas-web-gui/ingress.yaml
   - templates/aas-discovery/deployment.yaml
   - templates/aas-discovery/ingress.yaml
   - templates/aas-registry/ingress.yaml
@@ -414,8 +415,29 @@ tests:
           path: data.CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES
           value: https://provider-edc.example.com/api/v1/dsp
       - equal:
+          path: data.CX_EDC_ALLOWED_DATA_PLANE_ADDRESSES
+          value: https://provider-dataplane.example.com/api/public
+      - equal:
+          path: data.CX_EDC_DEFAULT_ALLOW_MANAGEMENT_WRITES
+          value: "false"
+      - equal:
+          path: data.CX_EDC_DEFAULT_ALLOW_DATA_PUSH
+          value: "false"
+      - equal:
           path: data.CX_EDC_EDR_POLLING_ATTEMPTS
           value: "60"
+
+  - it: lets the Catena-X web ui ingress wait for EDC data transfers
+    template: templates/aas-web-gui/ingress.yaml
+    values:
+      - ../../../values/values.catena-x.example.yaml
+    asserts:
+      - equal:
+          path: metadata.annotations["nginx.ingress.kubernetes.io/proxy-read-timeout"]
+          value: "300"
+      - equal:
+          path: metadata.annotations["nginx.ingress.kubernetes.io/proxy-body-size"]
+          value: "0"
 
   - it: renders Catena-X web ui secret runtime settings from example values
     template: templates/aas-web-gui/secret.yaml
