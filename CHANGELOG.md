@@ -2,6 +2,10 @@
 
 Changes to the `basyx` Helm chart, newest first. Each entry names the chart version and its release date and lists what changed and what an upgrade needs.
 
+## 3.19.5 (2026-12-10)
+
+Chart 3.19.5 updates the default AAS Web UI image to `v2-261209`.
+
 ## 3.19.4 (2026-12-09)
 
 Chart 3.19.4 updates the default AAS Web UI image to `v2-261208`.
