@@ -2,9 +2,9 @@
 
 Changes to the `basyx` Helm chart, newest first. Each entry names the chart version and its release date and lists what changed and what an upgrade needs.
 
-## 3.19.5 (2026-12-09)
+## 3.19.6 (2026-12-10)
 
-Chart 3.19.5 prepares the Catena-X example for the Eclipse Dataspace Connector
+Chart 3.19.6 prepares the Catena-X example for the Eclipse Dataspace Connector
 module of the AAS Web UI
 ([basyx-aas-web-ui#1286](https://github.com/eclipse-basyx/basyx-aas-web-ui/pull/1286)).
 The chart's templates and defaults are unchanged.
@@ -14,7 +14,7 @@ The chart's templates and defaults are unchanged.
 (both `"false"`) and their empty role variables. It also sets
 `nginx.ingress.kubernetes.io/proxy-read-timeout: "300"` on the Web UI Ingress,
 as a data transfer through the BFF can take longer than the 60 seconds
-ingress-nginx waits by default. The default Web UI image `v2-261208` predates
+ingress-nginx waits by default. The default Web UI image `v2-261209` predates
 the module and ignores the new variables.
 
 If you copied the Catena-X example, add these values to your copy before the
@@ -23,6 +23,10 @@ Web UI image is updated to a release with the EDC module. Without
 descriptors and Submodels anymore. Partner connectors need DSP `2025-1`, i.e.
 tractusx-edc 0.11 or later. See
 [CatenaXplorer EDC UI Settings](README.md#catenaxplorer-edc-ui-settings).
+
+## 3.19.5 (2026-12-10)
+
+Chart 3.19.5 updates the default AAS Web UI image to `v2-261209`.
 
 ## 3.19.4 (2026-12-09)
 
