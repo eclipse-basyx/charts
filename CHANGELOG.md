@@ -2,6 +2,10 @@
 
 Changes to the `basyx` Helm chart, newest first. Each entry names the chart version and its release date and lists what changed and what an upgrade needs.
 
+## 3.19.7 (2026-12-15)
+
+Chart 3.19.7 updates the default AAS Web UI image to `v2-261215`.
+
 ## 3.19.6 (2026-12-10)
 
 Chart 3.19.6 prepares the Catena-X example for the Eclipse Dataspace Connector
