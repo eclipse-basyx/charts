@@ -11,6 +11,7 @@ on:
       - '!**/README.md'
       - '.github/workflows/tests.yml'
       - '.github/workflows/update-aas-web-ui.yml'
+      - '.github/workflows/update-basyx-images.yml'
       - '.github/tests/**'
       - 'lintconf.yaml'
   
@@ -23,6 +24,7 @@ on:
       - '!**/README.md'
       - '.github/workflows/tests.yml'
       - '.github/workflows/update-aas-web-ui.yml'
+      - '.github/workflows/update-basyx-images.yml'
       - '.github/tests/**'
       - 'lintconf.yaml'
 
@@ -38,6 +40,8 @@ jobs:
           node-version: '24'
       - name: Test Web UI updater
         run: node --test .github/tests/update-aas-web-ui.test.cjs
+      - name: Test BaSyx image updater
+        run: node --test .github/tests/update-basyx-images.test.cjs
 
   lint-test:
     runs-on: ubuntu-latest

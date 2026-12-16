@@ -12,9 +12,6 @@
 
 basyxStudio:
   enabled: true
-  image:
-    # Pin a release or a SNAPSHOT-<yyyymmdd-hhmmss>-<sha> tag for production.
-    tag: SNAPSHOT
   # The key that encrypts the tokens and secrets Studio stores, provisioned
   # outside the chart (required with argocd.enabled), e.g.:
   #   kubectl -n basyx create secret generic basyx-studio-data-key \

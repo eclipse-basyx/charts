@@ -41,9 +41,12 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
           value: true
-      - equal:
+      - matchRegex:
           path: spec.template.spec.containers[0].image
-          value: eclipsebasyx/basyx-studio:SNAPSHOT
+          pattern: ^eclipsebasyx/basyx-studio:[0-9]+\.[0-9]+\.[0-9]+$
+      - matchRegex:
+          path: metadata.labels["app.kubernetes.io/version"]
+          pattern: ^[0-9]+\.[0-9]+\.[0-9]+$
       - contains:
           path: spec.template.spec.containers[0].volumeMounts
           content:

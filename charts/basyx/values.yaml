@@ -2000,12 +2000,12 @@ basyxStudio:
   enabled: false
   image:
     repository: eclipsebasyx/basyx-studio
-    # SNAPSHOT is a moving tag; pin a release or a
-    # SNAPSHOT-<yyyymmdd-hhmmss>-<sha> tag for production.
-    tag: SNAPSHOT
+    # A Studio release. SNAPSHOT with pullPolicy Always follows main;
+    # SNAPSHOT-<yyyymmdd-hhmmss>-<sha> pins one build of main.
+    tag: "0.4.0"
     # Takes precedence over tag when set, e.g. sha256:...
     digest: ""
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
   imagePullSecrets: []
 
   # URL under which users reach Studio (STUDIO_PUBLIC_URL). Defaults to
