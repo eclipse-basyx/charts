@@ -2000,8 +2000,8 @@ basyxStudio:
   enabled: false
   image:
     repository: eclipsebasyx/basyx-studio
-    # A Studio release. SNAPSHOT, or SNAPSHOT-<yyyymmdd-hhmmss>-<sha>, runs the
-    # latest build of main instead; use pullPolicy Always with SNAPSHOT.
+    # A Studio release. SNAPSHOT with pullPolicy Always follows main;
+    # SNAPSHOT-<yyyymmdd-hhmmss>-<sha> pins one build of main.
     tag: "0.4.0"
     # Takes precedence over tag when set, e.g. sha256:...
     digest: ""

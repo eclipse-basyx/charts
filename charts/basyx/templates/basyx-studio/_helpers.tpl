@@ -9,9 +9,7 @@ Helpers of the BaSyx Studio component (basyxStudio).
 {{- define "basyx-studio.labels" -}}
 helm.sh/chart: {{ include "basyx.chart" . }}
 {{ include "basyx-studio.selectorLabels" . }}
-{{- if .Chart.AppVersion }}
-app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
-{{- end }}
+app.kubernetes.io/version: {{ .Values.basyxStudio.image.tag | toString | trunc 63 | trimSuffix "-" | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
