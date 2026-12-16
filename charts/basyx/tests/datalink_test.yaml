@@ -26,6 +26,7 @@ tests:
     template: templates/datalink/deployment.yaml
     set:
       datalink.enabled: true
+      aasEnvironment.enabled: true
     asserts:
       - equal:
           path: metadata.name
@@ -62,6 +63,7 @@ tests:
     template: templates/datalink/service.yaml
     set:
       datalink.enabled: true
+      aasEnvironment.enabled: true
     asserts:
       - equal:
           path: spec.ports[0].port
@@ -103,6 +105,7 @@ tests:
     template: templates/datalink/configmap.yaml
     set:
       datalink.enabled: true
+      aasEnvironment.enabled: true
       keycloak.enabled: true
     asserts:
       - matchRegex:
@@ -148,15 +151,16 @@ tests:
     template: templates/datalink/configmap.yaml
     set:
       datalink.enabled: true
+      aasEnvironment.enabled: true
       keycloak.enabled: true
       datalink.config:
         admin:
           token:
-            ref: env:DATALINK_ADMIN_TOKEN
+            env: DATALINK_ADMIN_TOKEN
     asserts:
       - matchRegex:
           path: data["datalink.yaml"]
-          pattern: "ref: env:DATALINK_ADMIN_TOKEN"
+          pattern: "env: DATALINK_ADMIN_TOKEN"
       - notMatchRegex:
           path: data["datalink.yaml"]
           pattern: oidc
@@ -164,6 +168,7 @@ tests:
   - it: shares the AIMCs through Leases with more than one replica
     set:
       datalink.enabled: true
+      aasEnvironment.enabled: true
       datalink.replicaCount: 2
     asserts:
       - notExists:
@@ -325,3 +330,72 @@ tests:
       - notMatchRegex:
           path: data["clients.json"]
           pattern: "DataLink Audience"
+
+  - it: drops OIDC and the Studio binding with an admin token from the environment
+    set:
+      datalink.enabled: true
+      aasEnvironment.enabled: true
+      basyxStudio.enabled: true
+      keycloak.enabled: true
+      datalink.environment:
+        DATALINK_ADMIN_TOKEN_FILE: /run/secrets/datalink/admin-token
+    asserts:
+      - notMatchRegex:
+          path: data["datalink.yaml"]
+          pattern: oidc
+        template: templates/datalink/configmap.yaml
+      - notMatchRegex:
+          path: data["infrastructures.yaml"]
+          pattern: basyx-datalink
+        template: templates/basyx-studio/configmap-infrastructures.yaml
+      - notMatchRegex:
+          path: data["clients.json"]
+          pattern: "DataLink Audience"
+        template: templates/keycloak-init-config.yaml
+
+  - it: keeps a declared connection that binds the app's datalink connection under another key
+    template: templates/basyx-studio/configmap-infrastructures.yaml
+    set:
+      datalink.enabled: true
+      aasEnvironment.enabled: true
+      basyxStudio.enabled: true
+      keycloak.enabled: true
+      basyxStudio.infrastructures.derived.connections:
+        - key: plant-datalink
+          type: http
+          url: https://datalink.example.com
+          auth:
+            scheme: delegatedUser
+            audience: datalink
+          apps:
+            - app: org.eclipse.basyx.studio.asset-interfaces
+              connection: datalink
+    asserts:
+      - notMatchRegex:
+          path: data["infrastructures.yaml"]
+          pattern: basyx-datalink
+
+  - it: drops the derived feed when datalink.config names another repository
+    template: templates/datalink/configmap.yaml
+    set:
+      datalink.enabled: true
+      aasEnvironment.enabled: true
+      eventing.feed.enabled: true
+      datalink.config:
+        aas:
+          submodelRepository: https://aas.example.com
+    asserts:
+      - matchRegex:
+          path: data["datalink.yaml"]
+          pattern: "submodelRepository: https://aas.example.com"
+      - notMatchRegex:
+          path: data["datalink.yaml"]
+          pattern: events
+
+  - it: fails without an AAS service
+    template: templates/datalink/deployment.yaml
+    set:
+      datalink.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "datalink needs an AAS service"

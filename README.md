@@ -2407,7 +2407,8 @@ With BaSyx Studio, the chart binds DataLink to the infrastructure Studio
 derives from the release, as the `http` connection `datalink` of the asset
 interfaces app. Studio then browses OPC UA servers, reads AID properties once
 and dry-runs mappings through DataLink. The chart binds it only where users
-sign in, since DataLink checks each user's roles: Studio forwards the user's
+sign in and DataLink takes no static `admin.token`, since DataLink checks each
+user's roles: Studio forwards the user's
 token (`forwardUserToken`), and the chart-managed Studio client gets an
 audience mapper for `datalink.audience`. With an external identity provider,
 add such a mapper there. Set `datalink.studio.bind: false` to leave Studio

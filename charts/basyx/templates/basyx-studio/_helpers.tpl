@@ -387,6 +387,11 @@ registries or discovery and "mono-all" without.
 {{- if eq (toString .key) "datalink" -}}
 {{- $declared = true -}}
 {{- end -}}
+{{- range .apps -}}
+{{- if and (eq (toString .app) "org.eclipse.basyx.studio.asset-interfaces") (eq (toString .connection) "datalink") -}}
+{{- $declared = true -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 {{- if not $declared -}}
 {{- $_ := set $entry "connections" (append $connections (include "basyx-datalink.studioConnection" . | fromYaml)) -}}

@@ -38,7 +38,18 @@ derived infrastructure adds it only where users sign in (delegated_user), so
 that DataLink sees each user and checks its roles.
 */}}
 {{- define "basyx-datalink.studioBinding" -}}
-{{- if and .Values.datalink.enabled .Values.datalink.studio.bind .Values.basyxStudio.enabled }}true{{ end -}}
+{{- if and .Values.datalink.enabled .Values.datalink.studio.bind .Values.basyxStudio.enabled (not (include "basyx-datalink.staticToken" .)) }}true{{ end -}}
+{{- end }}
+
+{{/* Whether DataLink's admin API takes a static token, from datalink.config or DATALINK_ADMIN_TOKEN_* variables, instead of OIDC. */}}
+{{- define "basyx-datalink.staticToken" -}}
+{{- $token := dig "admin" "token" "" (.Values.datalink.config | default dict) -}}
+{{- range $name, $_ := .Values.datalink.environment | default dict -}}
+{{- if hasPrefix "DATALINK_ADMIN_TOKEN" $name -}}
+{{- $token = true -}}
+{{- end -}}
+{{- end -}}
+{{- if $token }}true{{ end -}}
 {{- end }}
 
 {{/* Whether Studio's infrastructure file has the chart's DataLink connection. */}}
@@ -123,11 +134,25 @@ datalink.config merged over it.
 {{- $user := fromYaml (tpl (toYaml (.Values.datalink.config | default dict)) .) -}}
 {{- $config = mustMergeOverwrite $config $user -}}
 {{- /* DataLink refuses registries next to a repository, and a token next to OIDC: the user's choice wins. */ -}}
-{{- if and (or (dig "aas" "aasRegistry" "" $user) (dig "aas" "submodelRegistry" "" $user)) (not (dig "aas" "submodelRepository" "" $user)) -}}
+{{- $registries := or (dig "aas" "aasRegistry" "" $user) (dig "aas" "submodelRegistry" "" $user) -}}
+{{- if and $registries (not (dig "aas" "submodelRepository" "" $user)) -}}
 {{- $_ := unset $config.aas "submodelRepository" -}}
 {{- end -}}
-{{- if and (dig "admin" "token" "" $user) (not (dig "admin" "oidc" "" $user)) -}}
+{{- /* The derived feed belongs to the derived repository. */ -}}
+{{- if and (or $registries (dig "aas" "submodelRepository" "" $user)) (not (hasKey $user "events")) -}}
+{{- $_ := unset $config "events" -}}
+{{- end -}}
+{{- if and (include "basyx-datalink.staticToken" .) (not (dig "admin" "oidc" "" $user)) -}}
 {{- $_ := unset $config.admin "oidc" -}}
+{{- end -}}
+{{- $aasEnv := false -}}
+{{- range $name, $_ := .Values.datalink.environment | default dict -}}
+{{- if hasPrefix "DATALINK_AAS_" $name -}}
+{{- $aasEnv = true -}}
+{{- end -}}
+{{- end -}}
+{{- if not (or (dig "aas" "submodelRepository" "" $config) $registries $aasEnv) -}}
+{{- fail "datalink needs an AAS service: enable aasEnvironment or submodelRepository, or set datalink.config.aas" -}}
 {{- end -}}
 {{- toYaml $config -}}
 {{- end }}
