@@ -33,6 +33,7 @@ The `basyx` chart can deploy these components:
 | `digitalTwinRegistry` | Digital twin registry |
 | `aasWebGui` | Web UI for browsing and uploading AAS data |
 | `basyxStudio` | BaSyx Studio, a web workbench for the services of the release and others; instead of or next to the Web UI |
+| `datalink` | BaSyx DataLink, which runs the mappings of AIMC submodels and writes asset values to the AAS |
 | `database` | PostgreSQL cluster managed by CloudNativePG |
 | `configurationService` | One-shot BaSyx Go job that initializes and migrates the PostgreSQL schema |
 
@@ -2354,6 +2355,64 @@ with `infrastructures.existingConfigMap`.
 product name, logos, colors, legal links, read-only mode and uploads. The
 [Studio deployment guide](https://github.com/eclipse-basyx/basyx-studio/blob/main/docs/deployment/README.md)
 describes every setting; `values.yaml` names the variable for each value.
+
+### BaSyx DataLink
+
+[BaSyx DataLink](https://github.com/eclipse-basyx/basyx-datalink) runs the
+mappings of AIMC 2.0 submodels: it reads assets over HTTP, MQTT, Modbus or
+OPC UA and writes the values to Properties in the AAS. The chart deploys
+`eclipsebasyx/datalink` as `datalink`, off by default:
+
+```yaml
+aasEnvironment:
+  enabled: true
+eventing:
+  feed:
+    enabled: true
+datalink:
+  enabled: true
+  config:
+    allowlist:          # the assets DataLink may reach; empty denies all
+      - 10.20.0.0/16
+```
+
+The chart writes DataLink's configuration file and merges `datalink.config`
+over what it derives from the release:
+
+- `aas.submodelRepository` is the AAS Environment inside the cluster, or the
+  Submodel Repository where the release has no AAS Environment. For
+  registries, set `aas` in `datalink.config`.
+- With the event feed on that service (`eventing.feed.enabled`), DataLink
+  follows it and starts a changed mapping within seconds. Without it,
+  changes wait for the next resync, 10 minutes by default.
+- With an identity provider (`keycloak.enabled` or `keycloak.issuer`), the
+  admin API accepts the issuer's tokens for `datalink.audience`
+  (`datalink-admin`). The chart adds the realm roles `datalink-viewer`,
+  `datalink-operator` and `datalink-device` to its Keycloak realm; give them
+  to users there. `datalink-device` runs a user's Lua in dry runs, so give it
+  only to those who may write AIMC submodels.
+- With more than one replica (`datalink.replicaCount`), the replicas share the
+  AIMCs through Kubernetes Leases. The chart adds a Role for them. One
+  replica is replaced with `Recreate`, so two never run the same mappings.
+
+DataLink reaches no asset until `allowlist` lists it, and it writes to the AAS
+with its own identity. With ABAC on the AAS services, add `aas.auth` with a
+client of DataLink's own to `datalink.config`, and mount its secret through
+`datalink.volumes` and `datalink.volumeMounts`. The [configuration
+section](https://github.com/eclipse-basyx/basyx-datalink/blob/main/docs/design.md#configuration)
+of DataLink's design describes every setting, including credentials for
+assets and secrets from Vault.
+
+With BaSyx Studio, the chart binds DataLink to the infrastructure Studio
+derives from the release, as the `http` connection `datalink` of the asset
+interfaces app. Studio then browses OPC UA servers, reads AID properties once
+and dry-runs mappings through DataLink. The chart binds it only where users
+sign in, since DataLink checks each user's roles: Studio forwards the user's
+token (`forwardUserToken`), and the chart-managed Studio client gets an
+audience mapper for `datalink.audience`. With an external identity provider,
+add such a mapper there. Set `datalink.studio.bind: false` to leave Studio
+alone, or declare a connection with the key `datalink` under
+`basyxStudio.infrastructures.derived.connections` to replace the chart's.
 
 ### ABAC Authorization
 

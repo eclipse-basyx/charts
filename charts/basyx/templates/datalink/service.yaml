@@ -1,0 +1,17 @@
+{{- if .Values.datalink.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "basyx-datalink.fullname" . }}
+  labels:
+    {{- include "basyx-datalink.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.datalink.service.type }}
+  ports:
+    - port: {{ .Values.datalink.service.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "basyx-datalink.selectorLabels" . | nindent 4 }}
+{{- end }}

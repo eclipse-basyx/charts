@@ -1,0 +1,11 @@
+{{- if .Values.datalink.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "basyx-datalink.fullname" . }}-config
+  labels:
+    {{- include "basyx-datalink.labels" . | nindent 4 }}
+data:
+  datalink.yaml: |
+    {{- include "basyx-datalink.config" . | nindent 4 }}
+{{- end }}

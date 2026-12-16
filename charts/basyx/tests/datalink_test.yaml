@@ -1,0 +1,250 @@
+suite: datalink
+release:
+  name: basyx
+  namespace: basyx
+templates:
+  - templates/datalink/deployment.yaml
+  - templates/datalink/configmap.yaml
+  - templates/datalink/service.yaml
+  - templates/datalink/serviceaccount.yaml
+  - templates/datalink/role.yaml
+  - templates/basyx-studio/configmap-infrastructures.yaml
+  - templates/keycloak-init-config.yaml
+tests:
+  - it: renders nothing while disabled
+    templates:
+      - templates/datalink/deployment.yaml
+      - templates/datalink/configmap.yaml
+      - templates/datalink/service.yaml
+      - templates/datalink/serviceaccount.yaml
+      - templates/datalink/role.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: runs one replica of the 0.1.0 image with Recreate and its config file
+    template: templates/datalink/deployment.yaml
+    set:
+      datalink.enabled: true
+    asserts:
+      - equal:
+          path: metadata.name
+          value: basyx-datalink
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: eclipsebasyx/datalink:0.1.0
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DATALINK_CONFIG
+            value: /etc/datalink/datalink.yaml
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: config
+            mountPath: /etc/datalink/datalink.yaml
+            subPath: datalink.yaml
+            readOnly: true
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /readyz
+
+  - it: serves the admin API on port 8081
+    template: templates/datalink/service.yaml
+    set:
+      datalink.enabled: true
+    asserts:
+      - equal:
+          path: spec.ports[0].port
+          value: 8081
+
+  - it: reads the AAS Environment and follows its event feed
+    template: templates/datalink/configmap.yaml
+    set:
+      datalink.enabled: true
+      aasEnvironment.enabled: true
+      eventing.feed.enabled: true
+    asserts:
+      - equal:
+          path: data["datalink.yaml"]
+          value: |
+            aas:
+              submodelRepository: http://basyx-aas-environment:8082/aas-environment
+            admin:
+              listen: :8081
+            events:
+              feed:
+                url: http://basyx-aas-environment:8082/aas-environment
+              source: feed
+
+  - it: falls back to the Submodel Repository and resyncs without a feed
+    template: templates/datalink/configmap.yaml
+    set:
+      datalink.enabled: true
+      submodelRepository.enabled: true
+    asserts:
+      - matchRegex:
+          path: data["datalink.yaml"]
+          pattern: "submodelRepository: http://basyx-submodel-repository:\\d+/submodel-repo\n"
+      - notMatchRegex:
+          path: data["datalink.yaml"]
+          pattern: "events:"
+
+  - it: accepts the realm's tokens for its audience with an identity provider
+    template: templates/datalink/configmap.yaml
+    set:
+      datalink.enabled: true
+      keycloak.enabled: true
+    asserts:
+      - matchRegex:
+          path: data["datalink.yaml"]
+          pattern: "oidc:\n    audience: datalink-admin\n    issuer: https://basyx.example.com/identity-management/realms/basyx\n"
+
+  - it: merges datalink.config over the derived settings
+    template: templates/datalink/configmap.yaml
+    set:
+      datalink.enabled: true
+      aasEnvironment.enabled: true
+      datalink.config:
+        allowlist:
+          - 10.20.0.0/16
+        aas:
+          writes:
+            maxPerSecond: 10
+    asserts:
+      - matchRegex:
+          path: data["datalink.yaml"]
+          pattern: "aas:\n  submodelRepository: http://basyx-aas-environment:8082/aas-environment\n  writes:\n    maxPerSecond: 10\n"
+      - matchRegex:
+          path: data["datalink.yaml"]
+          pattern: "allowlist:\n- 10.20.0.0/16\n"
+
+  - it: shares the AIMCs through Leases with more than one replica
+    set:
+      datalink.enabled: true
+      datalink.replicaCount: 2
+    asserts:
+      - notExists:
+          path: spec.strategy
+        template: templates/datalink/deployment.yaml
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: true
+        template: templates/datalink/deployment.yaml
+      - matchRegex:
+          path: data["datalink.yaml"]
+          pattern: "replicas:\n  group: basyx-datalink\n  lease: kubernetes\n"
+        template: templates/datalink/configmap.yaml
+      - equal:
+          path: rules[0].verbs
+          value: [list, create, patch, delete]
+        template: templates/datalink/role.yaml
+        documentIndex: 0
+      - equal:
+          path: subjects[0]
+          value:
+            kind: ServiceAccount
+            name: basyx-datalink
+            namespace: basyx
+        template: templates/datalink/role.yaml
+        documentIndex: 1
+
+  - it: binds DataLink to Studio's derived infrastructure where users sign in
+    template: templates/basyx-studio/configmap-infrastructures.yaml
+    set:
+      datalink.enabled: true
+      aasEnvironment.enabled: true
+      basyxStudio.enabled: true
+      keycloak.enabled: true
+    asserts:
+      - matchRegex:
+          path: data["infrastructures.yaml"]
+          pattern: "connections:\n  - allowPrivateNetwork: true\n    apps:\n    - app: org.eclipse.basyx.studio.asset-interfaces\n      connection: datalink\n    auth:\n      audience: datalink-admin\n      forwardUserToken: true\n      scheme: delegatedUser\n    key: datalink\n    type: http\n    url: http://basyx-datalink:8081\n"
+
+  - it: does not bind DataLink without login
+    template: templates/basyx-studio/configmap-infrastructures.yaml
+    set:
+      datalink.enabled: true
+      aasEnvironment.enabled: true
+      basyxStudio.enabled: true
+    asserts:
+      - notMatchRegex:
+          path: data["infrastructures.yaml"]
+          pattern: "datalink"
+
+  - it: does not bind DataLink when studio.bind is off
+    template: templates/basyx-studio/configmap-infrastructures.yaml
+    set:
+      datalink.enabled: true
+      datalink.studio.bind: false
+      aasEnvironment.enabled: true
+      basyxStudio.enabled: true
+      keycloak.enabled: true
+    asserts:
+      - notMatchRegex:
+          path: data["infrastructures.yaml"]
+          pattern: "datalink"
+
+  - it: keeps a declared connection with the key datalink
+    template: templates/basyx-studio/configmap-infrastructures.yaml
+    set:
+      datalink.enabled: true
+      aasEnvironment.enabled: true
+      basyxStudio.enabled: true
+      keycloak.enabled: true
+      basyxStudio.infrastructures.derived.connections:
+        - key: datalink
+          type: http
+          url: https://datalink.example.com
+          auth:
+            scheme: delegatedUser
+            audience: datalink
+          apps:
+            - app: org.eclipse.basyx.studio.asset-interfaces
+              connection: datalink
+    asserts:
+      - matchRegex:
+          path: data["infrastructures.yaml"]
+          pattern: "url: https://datalink.example.com"
+      - notMatchRegex:
+          path: data["infrastructures.yaml"]
+          pattern: "basyx-datalink"
+
+  - it: adds the DataLink roles and the Studio client's audience mapper to the realm
+    template: templates/keycloak-init-config.yaml
+    set:
+      datalink.enabled: true
+      aasEnvironment.enabled: true
+      basyxStudio.enabled: true
+      keycloak.enabled: true
+    asserts:
+      - equal:
+          path: data["roles.json"]
+          value: |
+            ["admin","viewer","datalink-viewer","datalink-operator","datalink-device"]
+      - matchRegex:
+          path: data["clients.json"]
+          pattern: '"config":\{"access.token.claim":"true","id.token.claim":"false","included.custom.audience":"datalink-admin","introspection.token.claim":"true","lightweight.claim":"false"\},"consentRequired":false,"name":"DataLink Audience"'
+
+  - it: leaves the realm alone without DataLink
+    template: templates/keycloak-init-config.yaml
+    set:
+      basyxStudio.enabled: true
+      keycloak.enabled: true
+    asserts:
+      - equal:
+          path: data["roles.json"]
+          value: |
+            ["admin","viewer"]
+      - notMatchRegex:
+          path: data["clients.json"]
+          pattern: "DataLink"
