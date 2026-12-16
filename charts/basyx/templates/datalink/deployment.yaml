@@ -12,14 +12,19 @@ metadata:
     {{- include "basyx-datalink.labels" . | nindent 4 }}
 spec:
   replicas: {{ $values.replicaCount }}
-  {{- if not (include "basyx-datalink.leases" .) }}
   # A single replica without Leases runs every mapping: replace it instead of
-  # running two that write the same Properties during a rollout.
+  # running two that write the same Properties during a rollout. The rolling
+  # update settings are rendered, so that every apply method removes them
+  # again when replicaCount drops to one.
   strategy:
+    {{- if include "basyx-datalink.leases" . }}
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    {{- else }}
     type: Recreate
-    # Clears the defaults a RollingUpdate left when replicaCount drops to one.
-    rollingUpdate: null
-  {{- end }}
+    {{- end }}
   selector:
     matchLabels:
       {{- include "basyx-datalink.selectorLabels" . | nindent 6 }}

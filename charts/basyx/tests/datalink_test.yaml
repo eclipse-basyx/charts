@@ -34,6 +34,8 @@ tests:
       - equal:
           path: spec.strategy.type
           value: Recreate
+      - notExists:
+          path: spec.strategy.rollingUpdate
       - equal:
           path: spec.template.spec.containers[0].image
           value: eclipsebasyx/datalink:0.1.0
@@ -171,8 +173,13 @@ tests:
       aasEnvironment.enabled: true
       datalink.replicaCount: 2
     asserts:
-      - notExists:
+      - equal:
           path: spec.strategy
+          value:
+            type: RollingUpdate
+            rollingUpdate:
+              maxSurge: 25%
+              maxUnavailable: 25%
         template: templates/datalink/deployment.yaml
       - equal:
           path: spec.template.spec.automountServiceAccountToken
