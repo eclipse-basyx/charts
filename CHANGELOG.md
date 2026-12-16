@@ -8,7 +8,8 @@ Chart 3.21.0 runs the BaSyx Studio release 0.4.0 by default instead of the
 moving `SNAPSHOT` tag, with `pullPolicy: IfNotPresent`. Studio's database has
 no migrations since 0.4.0, so releases that ran `SNAPSHOT` can move to it. To
 keep following main, set `basyxStudio.image.tag: SNAPSHOT` and
-`basyxStudio.image.pullPolicy: Always`.
+`basyxStudio.image.pullPolicy: Always`. Studio's `app.kubernetes.io/version`
+label now shows the Studio image tag instead of the chart's `appVersion`.
 
 New Studio, DataLink and BaSyx Go releases now open a pull request here once
 their images are on Docker Hub, like the AAS Web UI's.
