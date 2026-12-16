@@ -2387,9 +2387,10 @@ over what it derives from the release:
   changes wait for the next resync, 10 minutes by default.
 - With an identity provider (`keycloak.enabled` or `keycloak.issuer`), the
   admin API accepts the issuer's tokens for `datalink.audience`
-  (`datalink-admin`). The chart adds the realm roles `datalink-viewer`,
-  `datalink-operator` and `datalink-device` to its Keycloak realm; give them
-  to users there. `datalink-device` runs a user's Lua in dry runs, so give it
+  (`datalink-admin`). With `keycloak.enabled`, the chart adds the realm roles
+  `datalink-viewer`, `datalink-operator` and `datalink-device` to its realm;
+  give them to users there. With an external identity provider, create these
+  roles there yourself. `datalink-device` runs a user's Lua in dry runs, so give it
   only to those who may write AIMC submodels. Reads, browsing and dry runs
   resolve the stored AID with DataLink's own identity, so with ABAC a holder
   of `datalink-device` reaches devices behind AIDs the access rules hide from

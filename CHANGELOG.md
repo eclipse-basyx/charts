@@ -9,9 +9,10 @@ Chart 3.20.0 adds [BaSyx DataLink](https://github.com/eclipse-basyx/basyx-datali
 of AIMC 2.0 submodels and writes asset values to the AAS. The chart points it
 at the release's AAS Environment, or its Submodel Repository, and at that
 service's event feed where it is on. With an identity provider, DataLink's
-admin API accepts the realm's tokens for the audience `datalink-admin`, and
-the chart adds the realm roles `datalink-viewer`, `datalink-operator` and
-`datalink-device`. More than one replica share the AIMCs through Kubernetes
+admin API accepts the realm's tokens for the audience `datalink-admin`. With
+the chart's Keycloak, the chart adds the realm roles `datalink-viewer`,
+`datalink-operator` and `datalink-device`; with an external identity
+provider, create them there. More than one replica share the AIMCs through Kubernetes
 Leases.
 
 With BaSyx Studio and login, the chart binds DataLink to Studio's derived
