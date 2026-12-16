@@ -2058,15 +2058,15 @@ UI or next to it:
 ```yaml
 basyxStudio:
   enabled: true
-  image:
-    tag: SNAPSHOT  # pin a release or SNAPSHOT-<timestamp>-<sha> tag for production
 # Optional, once Studio replaces the Web UI:
 aasWebGui:
   enabled: false
 ```
 
 [`values/values.studio.example.yaml`](values/values.studio.example.yaml) is an
-overlay for any of the example values files.
+overlay for any of the example values files. The chart runs the Studio
+release in `basyxStudio.image.tag`; set `SNAPSHOT` with `pullPolicy: Always`
+for the latest build of main.
 
 The chart wires Studio to the release:
 

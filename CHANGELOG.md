@@ -2,6 +2,17 @@
 
 Changes to the `basyx` Helm chart, newest first. Each entry names the chart version and its release date and lists what changed and what an upgrade needs.
 
+## 3.21.0 (2026-12-16)
+
+Chart 3.21.0 runs the BaSyx Studio release 0.4.0 by default instead of the
+moving `SNAPSHOT` tag, with `pullPolicy: IfNotPresent`. Studio's database has
+no migrations since 0.4.0, so releases that ran `SNAPSHOT` can move to it. To
+keep following main, set `basyxStudio.image.tag: SNAPSHOT` and
+`basyxStudio.image.pullPolicy: Always`.
+
+New Studio, DataLink and BaSyx Go releases now open a pull request here once
+their images are on Docker Hub, like the AAS Web UI's.
+
 ## 3.20.0 (2026-12-16)
 
 Chart 3.20.0 adds [BaSyx DataLink](https://github.com/eclipse-basyx/basyx-datalink)
