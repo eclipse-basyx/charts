@@ -17,6 +17,8 @@ spec:
   # running two that write the same Properties during a rollout.
   strategy:
     type: Recreate
+    # Clears the defaults a RollingUpdate left when replicaCount drops to one.
+    rollingUpdate: null
   {{- end }}
   selector:
     matchLabels:
