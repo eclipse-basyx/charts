@@ -399,3 +399,75 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "datalink needs an AAS service"
+
+  - it: takes the AAS service from DataLink's environment
+    template: templates/datalink/configmap.yaml
+    set:
+      datalink.enabled: true
+      datalink.environment:
+        DATALINK_AAS_SUBMODELREPOSITORY: https://aas.example.com
+    asserts:
+      - notMatchRegex:
+          path: data["datalink.yaml"]
+          pattern: "aas:"
+
+  - it: fails with other DATALINK_AAS_ variables and no AAS service
+    template: templates/datalink/deployment.yaml
+    set:
+      datalink.enabled: true
+      datalink.environment:
+        DATALINK_AAS_WRITES_MAXPERSECOND: "10"
+    asserts:
+      - failedTemplate:
+          errorPattern: "datalink needs an AAS service"
+
+  - it: fails when datalink.config moves the admin API off datalink.service.port
+    template: templates/datalink/deployment.yaml
+    set:
+      datalink.enabled: true
+      aasEnvironment.enabled: true
+      datalink.config:
+        admin:
+          listen: ":9090"
+    asserts:
+      - failedTemplate:
+          errorPattern: "admin.listen must use the port datalink.service.port"
+
+  - it: fails when datalink.config sets another audience
+    template: templates/datalink/deployment.yaml
+    set:
+      datalink.enabled: true
+      aasEnvironment.enabled: true
+      keycloak.enabled: true
+      datalink.config:
+        admin:
+          oidc:
+            audience: other
+    asserts:
+      - failedTemplate:
+          errorPattern: "admin.oidc.audience must equal datalink.audience"
+
+  - it: fails with an http issuer unless jwksUrl is https
+    template: templates/datalink/deployment.yaml
+    set:
+      datalink.enabled: true
+      aasEnvironment.enabled: true
+      keycloak.issuer: http://keycloak.example.com/realms/basyx
+    asserts:
+      - failedTemplate:
+          errorPattern: "only over https"
+
+  - it: accepts an http issuer with an https jwksUrl
+    template: templates/datalink/configmap.yaml
+    set:
+      datalink.enabled: true
+      aasEnvironment.enabled: true
+      keycloak.issuer: http://keycloak.example.com/realms/basyx
+      datalink.config:
+        admin:
+          oidc:
+            jwksUrl: https://keycloak.example.com/realms/basyx/protocol/openid-connect/certs
+    asserts:
+      - matchRegex:
+          path: data["datalink.yaml"]
+          pattern: "jwksUrl: https://keycloak.example.com"

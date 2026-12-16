@@ -2390,7 +2390,10 @@ over what it derives from the release:
   (`datalink-admin`). The chart adds the realm roles `datalink-viewer`,
   `datalink-operator` and `datalink-device` to its Keycloak realm; give them
   to users there. `datalink-device` runs a user's Lua in dry runs, so give it
-  only to those who may write AIMC submodels.
+  only to those who may write AIMC submodels. Reads, browsing and dry runs
+  resolve the stored AID with DataLink's own identity, so with ABAC a holder
+  of `datalink-device` reaches devices behind AIDs the access rules hide from
+  them.
 - With more than one replica (`datalink.replicaCount`), the replicas share the
   AIMCs through Kubernetes Leases. The chart adds a Role for them. One
   replica is replaced with `Recreate`, so two never run the same mappings.

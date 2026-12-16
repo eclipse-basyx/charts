@@ -147,12 +147,24 @@ datalink.config merged over it.
 {{- end -}}
 {{- $aasEnv := false -}}
 {{- range $name, $_ := .Values.datalink.environment | default dict -}}
-{{- if hasPrefix "DATALINK_AAS_" $name -}}
+{{- if has $name (list "DATALINK_AAS_SUBMODELREPOSITORY" "DATALINK_AAS_AASREGISTRY" "DATALINK_AAS_SUBMODELREGISTRY") -}}
 {{- $aasEnv = true -}}
 {{- end -}}
 {{- end -}}
 {{- if not (or (dig "aas" "submodelRepository" "" $config) $registries $aasEnv) -}}
 {{- fail "datalink needs an AAS service: enable aasEnvironment or submodelRepository, or set datalink.config.aas" -}}
+{{- end -}}
+{{- /* The Service, probes, Studio connection and Keycloak mapper follow datalink.service.port and datalink.audience. */ -}}
+{{- if not (hasSuffix (printf ":%v" .Values.datalink.service.port) (toString $config.admin.listen)) -}}
+{{- fail "datalink.config.admin.listen must use the port datalink.service.port; set that instead" -}}
+{{- end -}}
+{{- with $config.admin.oidc -}}
+{{- if ne (toString .audience) (toString $.Values.datalink.audience) -}}
+{{- fail "datalink.config.admin.oidc.audience must equal datalink.audience; set that instead" -}}
+{{- end -}}
+{{- if not (hasPrefix "https://" (toString (.jwksUrl | default .issuer))) -}}
+{{- fail "DataLink fetches the issuer's keys only over https: use an https keycloak.issuer, or set datalink.config.admin.oidc.jwksUrl to an https URL" -}}
+{{- end -}}
 {{- end -}}
 {{- toYaml $config -}}
 {{- end }}
