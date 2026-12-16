@@ -85,7 +85,11 @@ jobs:
               oldVersion = appVersion[1];
               // Every Go image that defaults to appVersion.
               images = [...values.matchAll(/^    repository: (eclipsebasyx\/[a-z0-9-]+-go)\n(?:    (?!tag:).*\n)*    tag: ""$/gm)].map(match => match[1]);
-              if (!images.length) throw new Error('Expected Go images that default to appVersion');
+              // A Go image the pattern misses would get a new appVersion without its manifest check.
+              const repositories = values.match(/^    repository: eclipsebasyx\/[a-z0-9-]+-go[ \t]*$/gm) ?? [];
+              if (!images.length || images.length !== repositories.length) {
+                throw new Error('Expected every Go image to default to appVersion with tag: ""');
+              }
             }
             const current = parseVersion(oldVersion);
 

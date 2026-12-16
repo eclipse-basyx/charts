@@ -139,6 +139,7 @@ test('invalid configuration causes no partial edits', async () => {
     ['datalink', 'charts/basyx/values.yaml', '"0.1.0"\n    digest', '"latest"\n    digest'],
     ['go-components', 'charts/basyx/Chart.yaml', '"1.1.6"', '"1.1"'],
     ['go-components', 'charts/basyx/values.yaml', /tag: ""/g, 'tag: "1.1.6"'],
+    ['go-components', 'charts/basyx/values.yaml', 'submodelrepository-go\n', 'submodelrepository-go\n\n'],
     ['basyx-studio', 'charts/basyx/Chart.yaml', '3.20.0', '3.20.0-rc1'],
     ['basyx-studio', 'CHANGELOG.md', '## 3.20.0', 'Missing heading 3.20.0'],
   ]) {
@@ -168,7 +169,8 @@ test('updates the actual chart files without changing unrelated content', async 
       assert.deepEqual(lines('charts/basyx/values.yaml'), ['    tag: "99.0.0"'], target);
     } else {
       assert.match(outputs.images, /aasenvironment-go:99\.0\.0/);
-      assert.ok(outputs.images.split(', ').length >= 10, outputs.images);
+      const repositories = before['charts/basyx/values.yaml'].match(/^    repository: eclipsebasyx\/[a-z0-9-]+-go$/gm);
+      assert.equal(outputs.images.split(', ').length, repositories.length, outputs.images);
     }
   }
 });
