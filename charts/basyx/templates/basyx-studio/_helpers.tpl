@@ -379,6 +379,24 @@ registries or discovery and "mono-all" without.
 {{- with $derived.connections -}}
 {{- $_ := set $entry "connections" (fromYamlArray (tpl (toYaml .) $root)) -}}
 {{- end -}}
+{{- /* DataLink of this release, unless a connection with its key is declared already. */ -}}
+{{- if and (include "basyx-datalink.studioBinding" .) (eq $securityMode "delegated_user") -}}
+{{- $connections := get $entry "connections" | default list -}}
+{{- $declared := false -}}
+{{- range $connections -}}
+{{- if eq (toString .key) "datalink" -}}
+{{- $declared = true -}}
+{{- end -}}
+{{- range .apps -}}
+{{- if and (eq (toString .app) "org.eclipse.basyx.studio.asset-interfaces") (eq (toString .connection) "datalink") -}}
+{{- $declared = true -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- if not $declared -}}
+{{- $_ := set $entry "connections" (append $connections (include "basyx-datalink.studioConnection" . | fromYaml)) -}}
+{{- end -}}
+{{- end -}}
 {{- with $derived.apps -}}
 {{- $_ := set $entry "apps" (fromYamlArray (tpl (toYaml .) $root)) -}}
 {{- end -}}
@@ -438,6 +456,9 @@ Studio sends to the BaSyx services carry the same claims as the Web UI's.
     "userinfo.token.claim" "true"
     "introspection.token.claim" "false") -}}
 {{- $mappers := prepend (include "basyx.webUiClientProtocolMappers" . | fromJsonArray) $realmRolesMapper -}}
+{{- if include "basyx-datalink.studioBound" . -}}
+{{- $mappers = append $mappers (include "basyx-datalink.studioAudienceMapper" . | fromJson) -}}
+{{- end -}}
 {{- toJson (dict
   "clientId" .Values.basyxStudio.auth.oidc.clientId
   "name" "BaSyx Studio"

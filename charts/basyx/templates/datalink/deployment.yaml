@@ -1,0 +1,115 @@
+{{- if .Values.datalink.enabled }}
+{{- $values := .Values.datalink }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "basyx-datalink.fullname" . }}
+  {{- if .Values.argocd.enabled }}
+  annotations:
+    argocd.argoproj.io/sync-wave: {{ .Values.argocd.runtimeSyncWave | quote }}
+  {{- end }}
+  labels:
+    {{- include "basyx-datalink.labels" . | nindent 4 }}
+spec:
+  replicas: {{ $values.replicaCount }}
+  # A single replica without Leases runs every mapping: replace it instead of
+  # running two that write the same Properties during a rollout. The rolling
+  # update settings are rendered, so that every apply method removes them
+  # again when replicaCount drops to one.
+  strategy:
+    {{- if include "basyx-datalink.leases" . }}
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    {{- else }}
+    type: Recreate
+    {{- end }}
+  selector:
+    matchLabels:
+      {{- include "basyx-datalink.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        {{- with $values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        checksum/config: {{ include "basyx-datalink.config" . | sha256sum }}
+      labels:
+        {{- include "basyx-datalink.labels" . | nindent 8 }}
+        {{- with $values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with $values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "basyx-datalink.serviceAccountName" . }}
+      # The Leases and Vault's Kubernetes login need the pod's token.
+      automountServiceAccountToken: {{ or (eq (include "basyx-datalink.leases" .) "true") $values.serviceAccount.automount }}
+      securityContext:
+        {{- toYaml $values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: datalink
+          securityContext:
+            {{- toYaml $values.securityContext | nindent 12 }}
+          image: "{{ include "basyx.image" (dict "root" . "image" $values.image) }}"
+          imagePullPolicy: {{ $values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $values.service.port }}
+              protocol: TCP
+          env:
+            - name: DATALINK_CONFIG
+              value: /etc/datalink/datalink.yaml
+            - name: SSL_CERT_DIR
+              value: {{ include "common.certs.sslCertDir" . | quote }}
+            {{- range $key, $value := $values.environment | default dict }}
+            - name: {{ $key }}
+              value: {{ tpl (print $value) $ | quote }}
+            {{- end }}
+          resources:
+            {{- toYaml $values.resources | nindent 12 }}
+          {{- with $values.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with $values.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/datalink/datalink.yaml
+              subPath: datalink.yaml
+              readOnly: true
+            {{- with $values.volumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+            {{- include "common.certs.volumeMounts" . | nindent 12 }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "basyx-datalink.fullname" . }}-config
+        {{- with $values.volumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- include "common.certs.volume" . | nindent 8 }}
+      {{- with $values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $values.topologySpreadConstraints }}
+      topologySpreadConstraints:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

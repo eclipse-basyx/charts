@@ -2,6 +2,28 @@
 
 Changes to the `basyx` Helm chart, newest first. Each entry names the chart version and its release date and lists what changed and what an upgrade needs.
 
+## 3.20.0 (2026-12-16)
+
+Chart 3.20.0 adds [BaSyx DataLink](https://github.com/eclipse-basyx/basyx-datalink)
+0.1.0 as the component `datalink`, off by default. DataLink runs the mappings
+of AIMC 2.0 submodels and writes asset values to the AAS. The chart points it
+at the release's AAS Environment, or its Submodel Repository, and at that
+service's event feed where it is on. With an identity provider, DataLink's
+admin API accepts the realm's tokens for the audience `datalink-admin`. With
+the chart's Keycloak, the chart adds the realm roles `datalink-viewer`,
+`datalink-operator` and `datalink-device`; with an external identity
+provider, create them there. More than one replica share the AIMCs through Kubernetes
+Leases.
+
+With BaSyx Studio and login, the chart binds DataLink to Studio's derived
+infrastructure as the `http` connection of the asset interfaces app. Studio
+forwards the user's token, and the chart-managed Studio client gets an
+audience mapper for `datalink-admin`, so its tokens now also carry that
+audience. Turning DataLink off later leaves that mapper and the realm roles
+in Keycloak; remove them there. See [BaSyx DataLink](README.md#basyx-datalink).
+
+Releases without `datalink.enabled` render as before.
+
 ## 3.19.7 (2026-12-15)
 
 Chart 3.19.7 updates the default AAS Web UI image to `v2-261215`.

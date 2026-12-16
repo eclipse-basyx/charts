@@ -2375,6 +2375,96 @@ basyxStudio:
       digest: ""
       pullPolicy: IfNotPresent
 
+# Eclipse BaSyx DataLink (https://github.com/eclipse-basyx/basyx-datalink)
+# runs the mappings of AIMC 2.0 submodels: it reads assets over HTTP, MQTT,
+# Modbus or OPC UA and writes the values to the AAS. It reads the AIMC and AID
+# submodels from the AAS Environment of the release, or else its Submodel
+# Repository, and follows that service's event feed where
+# eventing.feed.enabled is set.
+datalink:
+  enabled: false
+  # More than one replica share the AIMCs through Kubernetes Leases; the chart
+  # then adds a Role for them.
+  replicaCount: 1
+  image:
+    repository: eclipsebasyx/datalink
+    tag: "0.1.0"
+    # Takes precedence over tag when set, e.g. sha256:...
+    digest: ""
+    pullPolicy: IfNotPresent
+  imagePullSecrets: []
+  # Audience of DataLink's admin API (admin.oidc.audience). With an identity
+  # provider (keycloak.enabled or keycloak.issuer), the admin API accepts the
+  # issuer's tokens for this audience, with the realm roles datalink-viewer,
+  # datalink-operator and datalink-device, which the chart adds to its realm.
+  # Give them to users at the identity provider.
+  audience: datalink-admin
+  studio:
+    # Bind DataLink to the infrastructure Studio derives from this release, as
+    # the http connection "datalink" of the asset interfaces app. Only where
+    # users sign in: Studio forwards the user's token, so DataLink checks the
+    # user's roles. The chart-managed Studio client gets an audience mapper for
+    # `audience`; with an external identity provider, add one yourself.
+    bind: true
+  # DataLink's configuration file, rendered with tpl and merged over what the
+  # chart derives: aas.submodelRepository, events, admin and replicas. See
+  # https://github.com/eclipse-basyx/basyx-datalink/blob/main/docs/design.md#configuration
+  # DataLink reaches no asset until allowlist lists it. With ABAC on the AAS
+  # services, add aas.auth with DataLink's own client and mount its secret
+  # through volumes and volumeMounts.
+  config: {}
+  #   allowlist:
+  #     - 10.20.0.0/16
+  #   aas:
+  #     auth:
+  #       oidc:
+  #         tokenUrl: https://basyx.example.com/identity-management/realms/basyx/protocol/openid-connect/token
+  #         clientId: datalink
+  #         clientSecret: { file: /run/secrets/datalink/client-secret }
+  # Environment variables, rendered with tpl; DATALINK_* override scalar settings.
+  environment: {}
+  volumes: []
+  volumeMounts: []
+  serviceAccount:
+    create: true
+    # Mount the pod's token also without Leases, e.g. for vault.kubernetes.
+    automount: false
+    annotations: {}
+    name: ""
+  podAnnotations: {}
+  podLabels: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+  service:
+    type: ClusterIP
+    port: 8081
+  resources: {}
+  livenessProbe:
+    httpGet:
+      path: /healthz
+      port: http
+    periodSeconds: 10
+    failureThreshold: 3
+  readinessProbe:
+    httpGet:
+      path: /readyz
+      port: http
+    periodSeconds: 5
+    failureThreshold: 3
+  nodeSelector: {}
+  tolerations: []
+  topologySpreadConstraints: []
+  affinity: {}
 
 database:
   clusterName: basyx-database

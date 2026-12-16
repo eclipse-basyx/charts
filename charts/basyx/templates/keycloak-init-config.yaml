@@ -9,7 +9,7 @@ data:
 {{ .Values.keycloak.initialization.userProfile | default (dict) | toJson | indent 4 }}
 
   roles.json: |
-{{ concat (.Values.keycloak.initialization.roles | default (list)) (.Values.keycloak.initialization.extraRoles | default (list)) | toJson | indent 4 }}
+{{ concat (.Values.keycloak.initialization.roles | default (list)) (.Values.keycloak.initialization.extraRoles | default (list)) (include "basyx-datalink.realmRoles" . | fromJsonArray) | uniq | toJson | indent 4 }}
 
 {{- $clients := concat (.Values.keycloak.initialization.clients | default (list)) (.Values.keycloak.initialization.extraClients | default (list)) }}
 {{- if include "basyx-studio.keycloakClientEnabled" . }}
