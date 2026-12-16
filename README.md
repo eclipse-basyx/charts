@@ -2396,7 +2396,9 @@ over what it derives from the release:
   them.
 - With more than one replica (`datalink.replicaCount`), the replicas share the
   AIMCs through Kubernetes Leases. The chart adds a Role for them. One
-  replica is replaced with `Recreate`, so two never run the same mappings.
+  replica is replaced with `Recreate`, so its rollouts never run two copies.
+  Going from one replica to more, the old replica runs every mapping until
+  the new ones are ready, so mappings can run twice for a few seconds.
 
 DataLink reaches no asset until `allowlist` lists it, and it writes to the AAS
 with its own identity. With ABAC on the AAS services, add `aas.auth` with a
