@@ -380,7 +380,7 @@ registries or discovery and "mono-all" without.
 {{- $_ := set $entry "connections" (fromYamlArray (tpl (toYaml .) $root)) -}}
 {{- end -}}
 {{- /* DataLink of this release, unless a connection with its key is declared already. */ -}}
-{{- if include "basyx-datalink.studioBinding" . -}}
+{{- if and (include "basyx-datalink.studioBinding" .) (eq $securityMode "delegated_user") -}}
 {{- $connections := get $entry "connections" | default list -}}
 {{- $declared := false -}}
 {{- range $connections -}}
@@ -451,7 +451,7 @@ Studio sends to the BaSyx services carry the same claims as the Web UI's.
     "userinfo.token.claim" "true"
     "introspection.token.claim" "false") -}}
 {{- $mappers := prepend (include "basyx.webUiClientProtocolMappers" . | fromJsonArray) $realmRolesMapper -}}
-{{- if include "basyx-datalink.studioBinding" . -}}
+{{- if include "basyx-datalink.studioBound" . -}}
 {{- $mappers = append $mappers (include "basyx-datalink.studioAudienceMapper" . | fromJson) -}}
 {{- end -}}
 {{- toJson (dict

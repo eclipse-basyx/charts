@@ -18,7 +18,8 @@ With BaSyx Studio and login, the chart binds DataLink to Studio's derived
 infrastructure as the `http` connection of the asset interfaces app. Studio
 forwards the user's token, and the chart-managed Studio client gets an
 audience mapper for `datalink-admin`, so its tokens now also carry that
-audience. See [BaSyx DataLink](README.md#basyx-datalink).
+audience. Turning DataLink off later leaves that mapper and the realm roles
+in Keycloak; remove them there. See [BaSyx DataLink](README.md#basyx-datalink).
 
 Releases without `datalink.enabled` render as before.
 

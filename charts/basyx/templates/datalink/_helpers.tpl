@@ -32,19 +32,25 @@ app.kubernetes.io/component: "datalink"
 {{- if gt (int .Values.datalink.replicaCount) 1 }}true{{ end -}}
 {{- end }}
 
-{{/* Whether the release has an identity provider whose tokens DataLink's admin API accepts. */}}
-{{- define "basyx-datalink.oidc" -}}
-{{- if or .Values.keycloak.enabled .Values.keycloak.issuer }}true{{ end -}}
-{{- end }}
-
 {{/*
-Whether Studio's derived infrastructure gets DataLink as a connection: only
-where users sign in, so that DataLink sees each user and checks its roles.
+Whether Studio's derived infrastructure may get DataLink as a connection. The
+derived infrastructure adds it only where users sign in (delegated_user), so
+that DataLink sees each user and checks its roles.
 */}}
 {{- define "basyx-datalink.studioBinding" -}}
-{{- $studio := .Values.basyxStudio -}}
-{{- $mode := $studio.infrastructures.derived.securityMode | default (ternary "delegated_user" "unsecured" (eq (include "basyx-studio.identityProvider" .) "true")) -}}
-{{- if and .Values.datalink.enabled .Values.datalink.studio.bind $studio.enabled $studio.infrastructures.derived.enabled (eq $mode "delegated_user") (include "basyx-datalink.oidc" .) }}true{{ end -}}
+{{- if and .Values.datalink.enabled .Values.datalink.studio.bind .Values.basyxStudio.enabled }}true{{ end -}}
+{{- end }}
+
+{{/* Whether Studio's infrastructure file has the chart's DataLink connection. */}}
+{{- define "basyx-datalink.studioBound" -}}
+{{- if and (include "basyx-datalink.studioBinding" .) (not .Values.basyxStudio.infrastructures.existingConfigMap) -}}
+{{- $want := include "basyx-datalink.studioConnection" . | fromYaml | toJson -}}
+{{- with include "basyx-studio.derivedInfrastructure" . -}}
+{{- range (fromYaml .).connections -}}
+{{- if eq (toJson .) $want }}true{{ end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
 {{- end }}
 
 {{/* The connection Studio's derived infrastructure gets, as YAML. */}}
@@ -108,12 +114,20 @@ datalink.config merged over it.
 {{- $_ := set $config "events" (dict "source" "feed" "feed" (dict "url" $base)) -}}
 {{- end -}}
 {{- end -}}
-{{- if include "basyx-datalink.oidc" . -}}
+{{- if include "basyx-studio.identityProvider" . -}}
 {{- $_ := set $config.admin "oidc" (dict "issuer" (include "basyx.oidcIssuer" .) "audience" .Values.datalink.audience) -}}
 {{- end -}}
 {{- if include "basyx-datalink.leases" . -}}
 {{- $_ := set $config "replicas" (dict "lease" "kubernetes" "group" (include "basyx-datalink.fullname" . | trunc 40 | trimSuffix "-")) -}}
 {{- end -}}
 {{- $user := fromYaml (tpl (toYaml (.Values.datalink.config | default dict)) .) -}}
-{{- toYaml (mustMergeOverwrite $config $user) -}}
+{{- $config = mustMergeOverwrite $config $user -}}
+{{- /* DataLink refuses registries next to a repository, and a token next to OIDC: the user's choice wins. */ -}}
+{{- if and (or (dig "aas" "aasRegistry" "" $user) (dig "aas" "submodelRegistry" "" $user)) (not (dig "aas" "submodelRepository" "" $user)) -}}
+{{- $_ := unset $config.aas "submodelRepository" -}}
+{{- end -}}
+{{- if and (dig "admin" "token" "" $user) (not (dig "admin" "oidc" "" $user)) -}}
+{{- $_ := unset $config.admin "oidc" -}}
+{{- end -}}
+{{- toYaml $config -}}
 {{- end }}

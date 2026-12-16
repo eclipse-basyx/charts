@@ -128,6 +128,39 @@ tests:
           path: data["datalink.yaml"]
           pattern: "allowlist:\n- 10.20.0.0/16\n"
 
+  - it: leaves out the derived repository when datalink.config names registries
+    template: templates/datalink/configmap.yaml
+    set:
+      datalink.enabled: true
+      aasEnvironment.enabled: true
+      datalink.config:
+        aas:
+          aasRegistry: https://registry.example.com
+    asserts:
+      - matchRegex:
+          path: data["datalink.yaml"]
+          pattern: "aasRegistry: https://registry.example.com"
+      - notMatchRegex:
+          path: data["datalink.yaml"]
+          pattern: submodelRepository
+
+  - it: leaves out the derived OIDC settings when datalink.config sets an admin token
+    template: templates/datalink/configmap.yaml
+    set:
+      datalink.enabled: true
+      keycloak.enabled: true
+      datalink.config:
+        admin:
+          token:
+            ref: env:DATALINK_ADMIN_TOKEN
+    asserts:
+      - matchRegex:
+          path: data["datalink.yaml"]
+          pattern: "ref: env:DATALINK_ADMIN_TOKEN"
+      - notMatchRegex:
+          path: data["datalink.yaml"]
+          pattern: oidc
+
   - it: shares the AIMCs through Leases with more than one replica
     set:
       datalink.enabled: true
@@ -248,3 +281,47 @@ tests:
       - notMatchRegex:
           path: data["clients.json"]
           pattern: "DataLink"
+
+  - it: gives the Studio client no audience mapper where Studio does not get the chart's connection
+    template: templates/keycloak-init-config.yaml
+    set:
+      datalink.enabled: true
+      basyxStudio.enabled: true
+      keycloak.enabled: true
+      aasEnvironment.enabled: true
+      basyxStudio.infrastructures.derived.connections:
+        - key: datalink
+          type: http
+          url: https://datalink.example.com
+          auth:
+            scheme: delegatedUser
+            audience: datalink
+    asserts:
+      - notMatchRegex:
+          path: data["clients.json"]
+          pattern: "DataLink Audience"
+
+  - it: gives the Studio client no audience mapper without a derived infrastructure
+    template: templates/keycloak-init-config.yaml
+    set:
+      datalink.enabled: true
+      basyxStudio.enabled: true
+      keycloak.enabled: true
+      submodelRepository.enabled: true
+    asserts:
+      - notMatchRegex:
+          path: data["clients.json"]
+          pattern: "DataLink Audience"
+
+  - it: gives the Studio client no audience mapper with an existing infrastructures ConfigMap
+    template: templates/keycloak-init-config.yaml
+    set:
+      datalink.enabled: true
+      basyxStudio.enabled: true
+      keycloak.enabled: true
+      aasEnvironment.enabled: true
+      basyxStudio.infrastructures.existingConfigMap: my-infrastructures
+    asserts:
+      - notMatchRegex:
+          path: data["clients.json"]
+          pattern: "DataLink Audience"

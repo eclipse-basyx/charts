@@ -2412,7 +2412,11 @@ token (`forwardUserToken`), and the chart-managed Studio client gets an
 audience mapper for `datalink.audience`. With an external identity provider,
 add such a mapper there. Set `datalink.studio.bind: false` to leave Studio
 alone, or declare a connection with the key `datalink` under
-`basyxStudio.infrastructures.derived.connections` to replace the chart's.
+`basyxStudio.infrastructures.derived.connections` to replace the chart's; the
+Studio client then gets no audience mapper. The Keycloak init job only adds
+to the realm: after DataLink was bound once, turning it off or unbinding it
+leaves the mapper and the `datalink-*` roles in the realm until you remove
+them in Keycloak.
 
 ### ABAC Authorization
 
