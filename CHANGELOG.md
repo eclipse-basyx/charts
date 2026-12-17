@@ -2,6 +2,10 @@
 
 Changes to the `basyx` Helm chart, newest first. Each entry names the chart version and its release date and lists what changed and what an upgrade needs.
 
+## 3.21.1 (2026-12-17)
+
+Chart 3.21.1 updates the BaSyx Go components to `1.1.7`.
+
 ## 3.21.0 (2026-12-16)
 
 Chart 3.21.0 runs the BaSyx Studio release 0.4.0 by default instead of the
