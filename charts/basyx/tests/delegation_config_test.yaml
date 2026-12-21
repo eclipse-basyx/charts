@@ -90,7 +90,7 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRETPATH
-            value: /run/secrets/basyx/delegation-token-exchange/client-secret
+            value: /run/secrets/basyx/delegation-token-exchange/exchange-client-secret
           count: 1
       - contains:
           path: spec.template.spec.containers[0].env
@@ -123,8 +123,8 @@ tests:
             secret:
               secretName: basyx-token-exchange
               items:
-                - key: client-secret
-                  path: client-secret
+                - key: exchange-client-secret
+                  path: exchange-client-secret
           count: 1
 
   - it: renders exchange mode with the Secret mount for the AAS Repository
