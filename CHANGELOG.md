@@ -4,16 +4,16 @@ Changes to the `basyx` Helm chart, newest first. Each entry names the chart vers
 
 ## 3.23.0 (unreleased)
 
-Chart 3.23.0 adds the operation delegation authentication settings of BaSyx Go
-to the Submodel Repository, the AAS Repository and the AAS Environment, under
+Chart 3.23.0 updates the BaSyx Go components to `1.1.8` and adds their
+operation delegation authentication settings to the Submodel Repository, the AAS Repository and the AAS Environment, under
 `<service>.general.delegation`. `authMode` selects whether a delegated
 Operation receives the caller's token (`forward`, the default), a token
 obtained with OAuth 2.0 Token Exchange (`exchange`) or no token (`none`). The
 token exchange client secret comes from an existing Secret named in
 `tokenExchange.existingSecret`, which the chart mounts as a file. The chart
 rejects an inline `clientSecret` and a global `general.delegation`. Nothing
-changes for releases that do not set these values. Requires a BaSyx Go release
-with operation delegation authentication.
+changes for releases that do not set these values. The settings need BaSyx Go
+`1.1.8` or later; with an older image tag pinned, the service ignores them.
 
 ## 3.22.0 (2026-12-18)
 

@@ -762,7 +762,7 @@
             "existingSecret": { "type": "string" },
             "existingSecretKey": { "type": "string", "minLength": 1 },
             "targetAudience": { "type": "string" },
-            "scopes": { "type": "array", "items": { "type": "string" } }
+            "scopes": { "type": "array", "items": { "type": "string", "pattern": "^[^\\s,]+$" } }
           }
         }
       }

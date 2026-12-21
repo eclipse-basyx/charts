@@ -202,6 +202,16 @@ tests:
       - failedTemplate:
           errorPattern: "general.delegation is service-local"
 
+  - it: rejects a scope entry with whitespace or a comma
+    template: templates/submodel-repository/deployment.yaml
+    set:
+      submodelRepository.enabled: true
+      submodelRepository.general.delegation.tokenExchange.scopes:
+        - "operation:invoke openid"
+    asserts:
+      - failedTemplate:
+          errorPattern: "scopes"
+
   - it: rejects an unknown auth mode
     template: templates/submodel-repository/deployment.yaml
     set:
