@@ -1,0 +1,14 @@
+submodelRepository:
+  enabled: true
+  general:
+    delegation:
+      authMode: exchange
+      tokenExchange:
+        tokenEndpoint: "https://{{ .Values.host }}/realms/basyx/protocol/openid-connect/token"
+        clientId: basyx-submodel-repository
+        existingSecret: basyx-token-exchange
+        existingSecretKey: exchange-client-secret
+        targetAudience: delegation-target
+        scopes:
+          - operation:invoke
+          - openid

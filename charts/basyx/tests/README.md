@@ -25,6 +25,7 @@ The suites cover stable chart contracts such as:
 - additional custom CA certificate mounts and trust-store wiring
 - runtime `helm test` hook for custom CA mount checks
 - service account helper behavior
+- operation delegation authentication: service-local env, client secret mount from an existing Secret, and rejection of inline secrets
 - digest-aware image rendering
 - schema validation for required values and basic formats
 - managed PostgreSQL storage, WAL, resources, scheduling and parameters

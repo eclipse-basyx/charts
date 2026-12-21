@@ -1,0 +1,222 @@
+suite: operation delegation authentication
+release:
+  name: basyx
+templates:
+  - templates/secret.yaml
+  - templates/submodel-repository/deployment.yaml
+  - templates/aas-repository/deployment.yaml
+  - templates/aas-environment/deployment.yaml
+tests:
+  - it: renders no delegation settings by default
+    template: templates/submodel-repository/deployment.yaml
+    set:
+      submodelRepository.enabled: true
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GENERAL_DELEGATION_AUTHMODE
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRETPATH
+          any: true
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: delegation-token-exchange
+          any: true
+
+  - it: keeps delegation settings out of the shared common config
+    template: templates/secret.yaml
+    set:
+      submodelRepository.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: basyx-common-config
+    asserts:
+      - notExists:
+          path: stringData.GENERAL_DELEGATION_AUTHMODE
+
+  - it: renders nothing for explicitly empty values
+    template: templates/aas-environment/deployment.yaml
+    set:
+      aasEnvironment.enabled: true
+      aasEnvironment.general.delegation.authMode: ""
+      aasEnvironment.general.delegation.tokenExchange.tokenEndpoint: ""
+      aasEnvironment.general.delegation.tokenExchange.scopes: []
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GENERAL_DELEGATION_AUTHMODE
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GENERAL_DELEGATION_TOKENEXCHANGE_TOKENENDPOINT
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GENERAL_DELEGATION_TOKENEXCHANGE_SCOPES
+          any: true
+
+  - it: renders exchange mode with the client secret mounted from an existing Secret
+    template: templates/submodel-repository/deployment.yaml
+    values:
+      - fixtures/delegation_token_exchange.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GENERAL_DELEGATION_AUTHMODE
+            value: exchange
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GENERAL_DELEGATION_TOKENEXCHANGE_TOKENENDPOINT
+            value: https://basyx.example.com/realms/basyx/protocol/openid-connect/token
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTID
+            value: basyx-submodel-repository
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRETPATH
+            value: /run/secrets/basyx/delegation-token-exchange/exchange-client-secret
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GENERAL_DELEGATION_TOKENEXCHANGE_TARGETAUDIENCE
+            value: delegation-target
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GENERAL_DELEGATION_TOKENEXCHANGE_SCOPES
+            value: operation:invoke,openid
+          count: 1
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRET
+          any: true
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: delegation-token-exchange
+            mountPath: /run/secrets/basyx/delegation-token-exchange
+            readOnly: true
+          count: 1
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: delegation-token-exchange
+            secret:
+              secretName: basyx-token-exchange
+              items:
+                - key: exchange-client-secret
+                  path: exchange-client-secret
+          count: 1
+
+  - it: renders exchange mode with the Secret mount for the AAS Repository
+    template: templates/aas-repository/deployment.yaml
+    set:
+      aasRepository.enabled: true
+      aasRepository.general.delegation.authMode: exchange
+      aasRepository.general.delegation.tokenExchange.tokenEndpoint: https://idp.example.com/token
+      aasRepository.general.delegation.tokenExchange.clientId: basyx-aas-repository
+      aasRepository.general.delegation.tokenExchange.existingSecret: basyx-token-exchange
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GENERAL_DELEGATION_AUTHMODE
+            value: exchange
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRETPATH
+            value: /run/secrets/basyx/delegation-token-exchange/client-secret
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: delegation-token-exchange
+            mountPath: /run/secrets/basyx/delegation-token-exchange
+            readOnly: true
+          count: 1
+
+  - it: passes a user-managed clientSecretPath through without a chart mount
+    template: templates/aas-environment/deployment.yaml
+    set:
+      aasEnvironment.enabled: true
+      aasEnvironment.general.delegation.authMode: exchange
+      aasEnvironment.general.delegation.tokenExchange.clientSecretPath: /vault/secrets/client-secret
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRETPATH
+            value: /vault/secrets/client-secret
+          count: 1
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: delegation-token-exchange
+          any: true
+
+  - it: rejects an inline client secret so it never reaches the manifest
+    template: templates/submodel-repository/deployment.yaml
+    values:
+      - fixtures/delegation_inline_client_secret.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "tokenExchange.clientSecret is not supported"
+
+  - it: rejects existingSecret together with clientSecretPath
+    template: templates/submodel-repository/deployment.yaml
+    values:
+      - fixtures/delegation_token_exchange.yaml
+    set:
+      submodelRepository.general.delegation.tokenExchange.clientSecretPath: /other/path
+    asserts:
+      - failedTemplate:
+          errorPattern: "existingSecret and clientSecretPath are mutually exclusive"
+
+  - it: rejects global delegation settings
+    template: templates/secret.yaml
+    set:
+      submodelRepository.enabled: true
+      general.delegation.authMode: exchange
+    asserts:
+      - failedTemplate:
+          errorPattern: "general.delegation is service-local"
+
+  - it: rejects a scope entry with whitespace or a comma
+    template: templates/submodel-repository/deployment.yaml
+    set:
+      submodelRepository.enabled: true
+      submodelRepository.general.delegation.tokenExchange.scopes:
+        - "operation:invoke openid"
+    asserts:
+      - failedTemplate:
+          errorPattern: "scopes"
+
+  - it: rejects an unknown auth mode
+    template: templates/submodel-repository/deployment.yaml
+    set:
+      submodelRepository.enabled: true
+      submodelRepository.general.delegation.authMode: passthrough
+    asserts:
+      - failedTemplate:
+          errorPattern: "authMode"

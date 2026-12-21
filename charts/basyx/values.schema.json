@@ -749,10 +749,33 @@
         }
       }
     },
+    "delegation": {
+      "type": "object",
+      "properties": {
+        "authMode": { "type": "string", "enum": ["", "forward", "exchange", "none"] },
+        "tokenExchange": {
+          "type": "object",
+          "properties": {
+            "tokenEndpoint": { "type": "string" },
+            "clientId": { "type": "string" },
+            "clientSecretPath": { "type": "string" },
+            "existingSecret": { "type": "string" },
+            "existingSecretKey": { "type": "string", "minLength": 1 },
+            "targetAudience": { "type": "string" },
+            "scopes": { "type": "array", "items": { "type": "string", "pattern": "^[^\\s,]+$" } }
+          }
+        }
+      }
+    },
     "serviceRuntimeOverrides": {
       "type": "object",
       "properties": {
-        "general": { "$ref": "#/properties/general" },
+        "general": {
+          "allOf": [{ "$ref": "#/properties/general" }],
+          "properties": {
+            "delegation": { "$ref": "#/definitions/delegation" }
+          }
+        },
         "server": { "$ref": "#/properties/server" },
         "history": { "$ref": "#/properties/history" },
         "eventing": { "$ref": "#/properties/eventing" },

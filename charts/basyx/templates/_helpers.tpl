@@ -212,6 +212,9 @@ The environment.common map remains the escape hatch and takes precedence.
 {{- $integrityAnchor := dig "integrityAnchor" (dict) $history -}}
 {{- $eventing := .Values.eventing | default dict -}}
 {{- $abac := .Values.abac | default dict -}}
+{{- if hasKey $general "delegation" }}
+{{- fail "general.delegation is service-local: set it under submodelRepository.general.delegation, aasRepository.general.delegation or aasEnvironment.general.delegation" }}
+{{- end }}
 {{- include "basyx.commonConfig.entry" (dict "root" $root "common" $common "name" "LOGGING_FORMAT" "value" (dig "format" "text" $logging)) }}
 {{- include "basyx.commonConfig.entry" (dict "root" $root "common" $common "name" "LOGGING_LEVEL" "value" (dig "level" "info" $logging)) }}
 {{- include "basyx.commonConfig.entry" (dict "root" $root "common" $common "name" "OTEL_TRACES_EXPORTER" "value" (dig "tracesExporter" "none" $telemetry)) }}
@@ -318,6 +321,7 @@ Render service-local BaSyx runtime overrides as explicit container env values.
 {{- include "basyx.serviceRuntimeEnv.entry" (dict "root" $root "environment" $environment "config" $general "key" "aasxMaxThumbnailSizeBytes" "name" "GENERAL_AASXMAXTHUMBNAILSIZEBYTES") }}
 {{- include "basyx.serviceRuntimeEnv.entry" (dict "root" $root "environment" $environment "config" $general "key" "bulkBatchLimit" "name" "GENERAL_BULK_BATCH_LIMIT") }}
 {{- include "basyx.serviceRuntimeEnv.listEntry" (dict "environment" $environment "config" $general "key" "aasPreconfigPaths" "name" "GENERAL_AAS_PRECONFIG_PATHS") }}
+{{- include "basyx.delegation.env" (dict "root" $root "environment" $environment "general" $general) }}
 {{- include "basyx.serviceRuntimeEnv.entry" (dict "root" $root "environment" $environment "config" $server "key" "readHeaderTimeoutSeconds" "name" "SERVER_READ_HEADER_TIMEOUT_SECONDS") }}
 {{- include "basyx.serviceRuntimeEnv.entry" (dict "root" $root "environment" $environment "config" $server "key" "readTimeoutSeconds" "name" "SERVER_READ_TIMEOUT_SECONDS") }}
 {{- include "basyx.serviceRuntimeEnv.entry" (dict "root" $root "environment" $environment "config" $server "key" "writeTimeoutSeconds" "name" "SERVER_WRITE_TIMEOUT_SECONDS") }}
@@ -736,12 +740,14 @@ spec:
             {{- end }}
             {{- include "common.certs.volumeMounts" $root | nindent 12 }}
             {{- include "basyx.abac.volumeMounts" $abac | nindent 12 }}
+            {{- include "basyx.delegation.volumeMounts" $values | nindent 12 }}
       volumes:
         {{- with $values.volumes }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
         {{- include "common.certs.volume" $root | nindent 8 }}
         {{- include "basyx.abac.volume" $abac | nindent 8 }}
+        {{- include "basyx.delegation.volume" $values | nindent 8 }}
 
       {{- with $values.nodeSelector }}
       nodeSelector:
@@ -1867,5 +1873,66 @@ alone is enough without also duplicating parentRefs.
 - name: abac-config
   configMap:
     name: {{ include "basyx.abac.configMapName" . }}
+{{- end }}
+{{- end }}
+
+{{/*
+Operation delegation authentication (general.delegation). Service-local only:
+exchange mode reads the client secret file at startup, so only services that
+mount the Secret may receive these settings. Env vars are emitted only for
+non-empty values, so unset values never trip the service's startup validation.
+*/}}
+{{- define "basyx.delegation.secretMountPath" -}}
+/run/secrets/basyx/delegation-token-exchange
+{{- end }}
+
+{{- define "basyx.delegation.env" -}}
+{{- $delegation := .general.delegation | default dict -}}
+{{- $tokenExchange := $delegation.tokenExchange | default dict -}}
+{{- if hasKey $tokenExchange "clientSecret" }}
+{{- fail "general.delegation.tokenExchange.clientSecret is not supported: store the client secret in a Kubernetes Secret and set general.delegation.tokenExchange.existingSecret" }}
+{{- end }}
+{{- $clientSecretPath := $tokenExchange.clientSecretPath | default "" -}}
+{{- with $tokenExchange.existingSecret }}
+{{- if $clientSecretPath }}
+{{- fail "general.delegation.tokenExchange.existingSecret and clientSecretPath are mutually exclusive" }}
+{{- end }}
+{{- $clientSecretPath = printf "%s/%s" (include "basyx.delegation.secretMountPath" .) ($tokenExchange.existingSecretKey | default "client-secret") -}}
+{{- end }}
+{{- $env := dict
+  "GENERAL_DELEGATION_AUTHMODE" ($delegation.authMode | default "")
+  "GENERAL_DELEGATION_TOKENEXCHANGE_TOKENENDPOINT" ($tokenExchange.tokenEndpoint | default "")
+  "GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTID" ($tokenExchange.clientId | default "")
+  "GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRETPATH" $clientSecretPath
+  "GENERAL_DELEGATION_TOKENEXCHANGE_TARGETAUDIENCE" ($tokenExchange.targetAudience | default "")
+  "GENERAL_DELEGATION_TOKENEXCHANGE_SCOPES" (join "," ($tokenExchange.scopes | default (list)))
+-}}
+{{- range $name, $value := $env }}
+{{- if and $value (not (hasKey $.environment $name)) }}
+- name: {{ $name }}
+  value: {{ include "basyx.configValue" (dict "root" $.root "value" $value) | quote }}
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{- define "basyx.delegation.volumeMounts" -}}
+{{- if dig "general" "delegation" "tokenExchange" "existingSecret" "" . }}
+- name: delegation-token-exchange
+  mountPath: {{ include "basyx.delegation.secretMountPath" . | quote }}
+  readOnly: true
+{{- end }}
+{{- end }}
+
+{{- define "basyx.delegation.volume" -}}
+{{- $tokenExchange := dig "general" "delegation" "tokenExchange" (dict) . -}}
+{{- with $tokenExchange.existingSecret }}
+{{- $key := $tokenExchange.existingSecretKey | default "client-secret" }}
+{{- /* No subPath, so a rotated Secret reaches the file the service re-reads per exchange. */}}
+- name: delegation-token-exchange
+  secret:
+    secretName: {{ . | quote }}
+    items:
+      - key: {{ $key | quote }}
+        path: {{ $key | quote }}
 {{- end }}
 {{- end }}
