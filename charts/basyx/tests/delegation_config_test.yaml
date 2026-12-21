@@ -4,6 +4,7 @@ release:
 templates:
   - templates/secret.yaml
   - templates/submodel-repository/deployment.yaml
+  - templates/aas-repository/deployment.yaml
   - templates/aas-environment/deployment.yaml
 tests:
   - it: renders no delegation settings by default
@@ -124,6 +125,35 @@ tests:
               items:
                 - key: client-secret
                   path: client-secret
+          count: 1
+
+  - it: renders exchange mode with the Secret mount for the AAS Repository
+    template: templates/aas-repository/deployment.yaml
+    set:
+      aasRepository.enabled: true
+      aasRepository.general.delegation.authMode: exchange
+      aasRepository.general.delegation.tokenExchange.tokenEndpoint: https://idp.example.com/token
+      aasRepository.general.delegation.tokenExchange.clientId: basyx-aas-repository
+      aasRepository.general.delegation.tokenExchange.existingSecret: basyx-token-exchange
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GENERAL_DELEGATION_AUTHMODE
+            value: exchange
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRETPATH
+            value: /run/secrets/basyx/delegation-token-exchange/client-secret
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: delegation-token-exchange
+            mountPath: /run/secrets/basyx/delegation-token-exchange
+            readOnly: true
           count: 1
 
   - it: passes a user-managed clientSecretPath through without a chart mount

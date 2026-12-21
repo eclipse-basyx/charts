@@ -5,7 +5,7 @@ Changes to the `basyx` Helm chart, newest first. Each entry names the chart vers
 ## 3.23.0 (unreleased)
 
 Chart 3.23.0 adds the operation delegation authentication settings of BaSyx Go
-to the Submodel Repository and the AAS Environment, under
+to the Submodel Repository, the AAS Repository and the AAS Environment, under
 `<service>.general.delegation`. `authMode` selects whether a delegated
 Operation receives the caller's token (`forward`, the default), a token
 obtained with OAuth 2.0 Token Exchange (`exchange`) or no token (`none`). The

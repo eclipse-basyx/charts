@@ -1832,7 +1832,7 @@ Raw environment maps are the escape hatch and take precedence over structured va
 
 #### Operation Delegation Authentication
 
-The Submodel Repository and the AAS Environment can invoke Submodel Operations that delegate to an external endpoint. `general.delegation` selects the `Authorization` header sent to that endpoint. Set it per service under `submodelRepository.general.delegation` or `aasEnvironment.general.delegation`; a global `general.delegation` fails rendering, because exchange mode needs the client secret file mounted into the service.
+The Submodel Repository, the AAS Repository and the AAS Environment can invoke Submodel Operations that delegate to an external endpoint. `general.delegation` selects the `Authorization` header sent to that endpoint. Set it per service under `submodelRepository.general.delegation`, `aasRepository.general.delegation` or `aasEnvironment.general.delegation`; a global `general.delegation` fails rendering, because exchange mode needs the client secret file mounted into the service.
 
 | Value | Rendered environment variable | Description |
 | --- | --- | --- |

@@ -213,7 +213,7 @@ The environment.common map remains the escape hatch and takes precedence.
 {{- $eventing := .Values.eventing | default dict -}}
 {{- $abac := .Values.abac | default dict -}}
 {{- if hasKey $general "delegation" }}
-{{- fail "general.delegation is service-local: set it under submodelRepository.general.delegation or aasEnvironment.general.delegation" }}
+{{- fail "general.delegation is service-local: set it under submodelRepository.general.delegation, aasRepository.general.delegation or aasEnvironment.general.delegation" }}
 {{- end }}
 {{- include "basyx.commonConfig.entry" (dict "root" $root "common" $common "name" "LOGGING_FORMAT" "value" (dig "format" "text" $logging)) }}
 {{- include "basyx.commonConfig.entry" (dict "root" $root "common" $common "name" "LOGGING_LEVEL" "value" (dig "level" "info" $logging)) }}
