@@ -1830,6 +1830,42 @@ Raw environment maps are the escape hatch and take precedence over structured va
 
 `aasRepository` and `submodelRepository` already set registry integration related values in their service-local `environment` maps by default. Override these service-local values only when you intentionally want different registry synchronization behavior.
 
+#### Operation Delegation Authentication
+
+The Submodel Repository and the AAS Environment can invoke Submodel Operations that delegate to an external endpoint. `general.delegation` selects the `Authorization` header sent to that endpoint. Set it per service under `submodelRepository.general.delegation` or `aasEnvironment.general.delegation`; a global `general.delegation` fails rendering, because exchange mode needs the client secret file mounted into the service.
+
+| Value | Rendered environment variable | Description |
+| --- | --- | --- |
+| `general.delegation.authMode` | `GENERAL_DELEGATION_AUTHMODE` | `forward` passes the caller's `Authorization` header on, `exchange` sends a token obtained with OAuth 2.0 Token Exchange (RFC 8693), `none` sends no header. Empty keeps the service default, `forward`. |
+| `general.delegation.tokenExchange.tokenEndpoint` | `GENERAL_DELEGATION_TOKENEXCHANGE_TOKENENDPOINT` | Token endpoint of the identity provider. Must be an `https` URL. |
+| `general.delegation.tokenExchange.clientId` | `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTID` | Client ID the service uses at the token endpoint. |
+| `general.delegation.tokenExchange.existingSecret` | `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRETPATH` | Name of an existing Secret with the client secret. The chart mounts it read-only under `/run/secrets/basyx/delegation-token-exchange` and points the service at the file. |
+| `general.delegation.tokenExchange.existingSecretKey` | | Key in `existingSecret` that holds the client secret. Defaults to `client-secret`. |
+| `general.delegation.tokenExchange.clientSecretPath` | `GENERAL_DELEGATION_TOKENEXCHANGE_CLIENTSECRETPATH` | Path of a client secret file you mount yourself with `volumes` and `volumeMounts`. Cannot be combined with `existingSecret`. |
+| `general.delegation.tokenExchange.targetAudience` | `GENERAL_DELEGATION_TOKENEXCHANGE_TARGETAUDIENCE` | Optional audience requested for the exchanged token. |
+| `general.delegation.tokenExchange.scopes` | `GENERAL_DELEGATION_TOKENEXCHANGE_SCOPES` | Optional comma-separated scope list. Empty inherits the scopes of the caller's token. |
+
+```bash
+kubectl create secret generic basyx-token-exchange \
+  --from-literal=client-secret='<client secret>'
+```
+
+```yaml
+submodelRepository:
+  general:
+    delegation:
+      authMode: exchange
+      tokenExchange:
+        tokenEndpoint: "https://idp.example.com/realms/basyx/protocol/openid-connect/token"
+        clientId: basyx-submodel-repository
+        existingSecret: basyx-token-exchange
+        targetAudience: delegation-target
+        scopes:
+          - operation:invoke
+```
+
+Environment variables are rendered only for non-empty values. The service refuses to start when `tokenExchange` values are set without `authMode: exchange`, or when exchange mode lacks an `https` token endpoint, a `clientId` or a non-empty client secret. The chart does not accept an inline `clientSecret`, so the secret never appears in values or rendered manifests. The Secret is mounted without `subPath` and the service reads the file on every exchange, so a rotated Secret takes effect without a restart once the kubelet refreshes the mount.
+
 #### Server Runtime Values
 
 The `server` block controls BaSyx Go HTTP server timeouts and the page size limits of all paginated endpoints. All timeout values are configured in seconds and must be greater than `0`.

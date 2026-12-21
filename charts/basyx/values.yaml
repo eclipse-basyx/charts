@@ -768,6 +768,20 @@ submodelRepository:
     # Keep the Submodel Registry in sync when submodels are created, updated or deleted.
     GENERAL_SUBMODELREGISTRYINTEGRATION: true
     GENERAL_EXTERNALURL: "https://{{ .Values.host }}{{ .Values.paths.submodelRepository }}"
+  # Operation delegation authentication (BaSyx Go general.delegation). Only
+  # set service-locally. Env vars are rendered only for non-empty values.
+  # The client secret is read from an existing Secret mounted as a file;
+  # inline clientSecret is rejected. Example:
+  # general:
+  #   delegation:
+  #     authMode: exchange  # forward (default), exchange or none
+  #     tokenExchange:
+  #       tokenEndpoint: "https://idp.example.com/realms/basyx/protocol/openid-connect/token"
+  #       clientId: "basyx-submodel-repository"
+  #       existingSecret: "basyx-token-exchange"
+  #       existingSecretKey: "client-secret"
+  #       targetAudience: "delegation-target"
+  #       scopes: ["operation:invoke"]
   general: {}
   server: {}
   history: {}
@@ -1341,6 +1355,20 @@ aasEnvironment:
     GENERAL_SUBMODELREGISTRYINTEGRATION: true
     GENERAL_DISCOVERYINTEGRATION: true
     GENERAL_EXTERNALURL: "https://{{ .Values.host }}{{ .Values.paths.aasEnvironment }}"
+  # Operation delegation authentication (BaSyx Go general.delegation). Only
+  # set service-locally. Env vars are rendered only for non-empty values.
+  # The client secret is read from an existing Secret mounted as a file;
+  # inline clientSecret is rejected. Example:
+  # general:
+  #   delegation:
+  #     authMode: exchange  # forward (default), exchange or none
+  #     tokenExchange:
+  #       tokenEndpoint: "https://idp.example.com/realms/basyx/protocol/openid-connect/token"
+  #       clientId: "basyx-submodel-repository"
+  #       existingSecret: "basyx-token-exchange"
+  #       existingSecretKey: "client-secret"
+  #       targetAudience: "delegation-target"
+  #       scopes: ["operation:invoke"]
   general: {}
   server: {}
   history: {}
