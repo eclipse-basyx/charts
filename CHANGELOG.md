@@ -2,6 +2,10 @@
 
 Changes to the `basyx` Helm chart, newest first. Each entry names the chart version and its release date and lists what changed and what an upgrade needs.
 
+## 3.24.0 (2026-12-22)
+
+Chart 3.24.0 updates BaSyx DataLink to `0.3.0`.
+
 ## 3.23.0 (unreleased)
 
 Chart 3.23.0 updates the BaSyx Go components to `1.1.8` and adds their
