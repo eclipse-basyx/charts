@@ -724,6 +724,31 @@ entries:
   basyx:
   - apiVersion: v2
     appVersion: 1.1.8
+    created: "2026-12-22T08:41:11.333524986Z"
+    description: 'Helm chart for deploying Eclipse BaSyx Go Components on Kubernetes,
+      including AAS registries, repositories, discovery service, the AAS Web UI or
+      BaSyx Studio, BaSyx DataLink, and optional Keycloak authentication with ABAC
+      and ReBAC authorization. '
+    digest: d4de8aec3cbfe1ce2908fabbd536db3704cf37dfbe8a413af1ae5a491b5b4036
+    home: https://github.com/eclipse-basyx/charts
+    keywords:
+    - digital-twin
+    - aas
+    - asset-administration-shell
+    - industry40
+    - basyx
+    maintainers:
+    - name: Eclipse BaSyx Authors
+      url: https://github.com/eclipse-basyx
+    name: basyx
+    sources:
+    - https://github.com/eclipse-basyx/charts
+    type: application
+    urls:
+    - https://github.com/eclipse-basyx/charts/releases/download/basyx-3.24.0/basyx-3.24.0.tgz
+    version: 3.24.0
+  - apiVersion: v2
+    appVersion: 1.1.8
     created: "2026-12-21T21:16:57.991854718Z"
     description: 'Helm chart for deploying Eclipse BaSyx Go Components on Kubernetes,
       including AAS registries, repositories, discovery service, the AAS Web UI or
@@ -1879,4 +1904,4 @@ entries:
     urls:
     - https://github.com/eclipse-basyx/charts/releases/download/basyx-3.0.0-rc.1/basyx-3.0.0-rc.1.tgz
     version: 3.0.0-rc.1
-generated: "2026-12-21T21:16:57.992403344Z"
+generated: "2026-12-22T08:41:11.334091044Z"
