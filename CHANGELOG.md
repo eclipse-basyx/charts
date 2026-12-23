@@ -2,6 +2,27 @@
 
 Changes to the `basyx` Helm chart, newest first. Each entry names the chart version and its release date and lists what changed and what an upgrade needs.
 
+## 3.25.0 (2026-12-23)
+
+Chart 3.25.0 updates BaSyx DataLink to `0.4.1`.
+
+DataLink 0.4.0 runs Lua transformations in worker processes with a memory
+limit. If you set `datalink.resources.limits.memory` and your mappings have
+transformations, check the limit before you upgrade: with the defaults, the
+workers can need up to about 630 MiB on top of DataLink's own memory. For up to
+1,000 mappings, start with `1536Mi`, or with `512Mi` without transformations. The
+chart itself sets no memory limit.
+
+A transformation that needs more than 128 MiB, including its source values, or
+returns more than 4 MiB now makes its mapping `failing`. If a mapping needs more
+memory, raise `lua.memoryLimitMiB` in `datalink.config`, and the container's
+limit with it: each of the `lua.workers`, up to 4 by default, can take
+`lua.memoryLimitMiB` plus about 30 MiB.
+
+DataLink 0.4.1 fixes the growth of the container's memory over hours. If you
+set `GODEBUG` in `datalink.environment`, add `disablethp=1` to it. See the
+[changelog of DataLink](https://github.com/eclipse-basyx/basyx-datalink/blob/main/CHANGELOG.md).
+
 ## 3.24.0 (2026-12-22)
 
 Chart 3.24.0 updates BaSyx DataLink to `0.3.0`.
