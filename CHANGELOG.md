@@ -6,6 +6,17 @@ Changes to the `basyx` Helm chart, newest first. Each entry names the chart vers
 
 Chart 3.26.0 updates BaSyx DataLink to `0.5.0`.
 
+DataLink stays off by default. If you use it, test mappings that return
+a Lua fallback after a device read fails. DataLink now blocks dependent
+outputs even if Lua supplies a default. A changed input can cancel a
+waiting unordered device command. A failure can stop later steps of an
+ordered sequence, including a reset.
+
+The new freshness and quality settings are optional. If you pin
+`datalink.image.digest`, update it before using the new settings.
+The digest takes precedence over the tag. See the [DataLink upgrade
+notes](https://github.com/eclipse-basyx/basyx-datalink/blob/v0.5.0/CHANGELOG.md#upgrading-from-041).
+
 ## 3.25.0 (2026-12-23)
 
 Chart 3.25.0 updates BaSyx DataLink to `0.4.1`.
