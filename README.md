@@ -2445,6 +2445,34 @@ section](https://github.com/eclipse-basyx/basyx-datalink/blob/main/docs/design.m
 of DataLink's design describes every setting, including credentials for
 assets and secrets from Vault.
 
+With DataLink 0.5.0 or later, merge these options into your existing
+values if you need them. Replace the mapping ID, SourceId and SinkId.
+This example assumes a periodic reading with native OPC UA quality.
+
+```yaml
+datalink:
+  config:
+    opcua:
+      queueSize: 4
+    freshness:
+      "urn:example:aimc#0":
+        Temperature: {maxSilence: 10s}
+    outputPolicy:
+      "urn:example:aimc#0":
+        TemperatureC: {requireGood: true}
+```
+
+The server can revise the requested queue size. This setting applies to
+all OPC UA monitored items. The mapping's AAS write queue is separate.
+Use `maxSilence` only if you expect periodic observations. A healthy
+change-only source can stay quiet. Only OPC UA supplies native quality,
+so `requireGood` blocks results from sources such as plain MQTT.
+
+The optional `datalink.config.dataQuality` copies readings to a second
+submodel. It needs a fixed repository and a provisioned target. Protect
+the copy as tightly as the original before enabling it. Follow the
+[deployment steps](https://github.com/eclipse-basyx/basyx-datalink/blob/v0.5.0/docs/data-quality.md#datalink-deployment).
+
 With BaSyx Studio, the chart binds DataLink to the infrastructure Studio
 derives from the release, as the `http` connection `datalink` of the asset
 interfaces app. Studio then browses OPC UA servers, reads AID properties once
