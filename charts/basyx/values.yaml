@@ -2397,7 +2397,7 @@ datalink:
   replicaCount: 1
   image:
     repository: eclipsebasyx/datalink
-    tag: "0.4.1"
+    tag: "0.5.0"
     # Takes precedence over tag when set, e.g. sha256:...
     digest: ""
     pullPolicy: IfNotPresent
